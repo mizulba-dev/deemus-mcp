@@ -214,6 +214,9 @@ contains an email address or a secret, mask that part or drop the quote.
 - **Never name a workstream after the topic of a single judgment.** A workstream is
   something the user worked on: a feature they built, a release or publishing
   task, a shared foundation, and so on. Many judgments belong to it.
+- Do not start a new workstream for each one-off bug fix or dependency update.
+  Put them under the workstream of the feature they touch, or under a
+  maintenance workstream.
 - Judgments that do not fit a specific piece of work (rules for the whole
   repository, how development is run, when to hand work to the AI) go to the
   single workstream for the way of working. Use it if the list already has one; otherwise create one,
