@@ -19,6 +19,7 @@ export * from "./judgment_scope_list/index.js";
 export * from "./judgment_scope_set/index.js";
 export * from "./workstream_update/index.js";
 export * from "./workstream_merge/index.js";
+export * from "./workstream_scope_set/index.js";
 export * from "./project_update/index.js";
 export * from "./project_delete/index.js";
 export * from "./skill_list/index.js";

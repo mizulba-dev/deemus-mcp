@@ -34,8 +34,13 @@ not connected and stop.
    with the same `before_id`; if it fails again, go on with what you read and
    tell the user how many judgments you read. Only the first call returns
    `projects` (kind, summary, `shown`, `shown_count`, `highlighted_count`,
-   `previously`); read them from that response.
+   `previously`); read them from that response. Each judgment includes
+   `workstream` and `workstream_scope` (`major`, `minor`, or `null` when not
+   set yet).
 2. Choose what to suggest.
+   - Prefer judgments whose `workstream_scope` is `major` or `null` (main
+     workstreams) over those whose `workstream_scope` is `minor` (small
+     improvements), unless a `minor` judgment is unusually insightful.
    - Prefer judgments the user decided themselves (`involvement` self), those
      with both a reason and rejected options, and those whose `previously` is
      null.

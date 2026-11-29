@@ -277,9 +277,12 @@ of two:
 
 - `direction` — it still holds after the work is done, and later work builds
   on it: a mechanism, how data is kept, the structure of a screen, pricing or
-  limits, how something is published. Examples: "keep the refresh token in an
-  HttpOnly cookie", "cap each user at 50 API calls a day", "split the settings
-  page into three tabs".
+  limits, how something is published, and approach or design findings from
+  technical spikes or prototypes that later implementation builds on (do not
+  mark them `local` just because the prototype itself ended). Examples: "keep
+  the refresh token in an HttpOnly cookie", "cap each user at 50 API calls a
+  day", "split the settings page into three tabs", "re-fetch current state from
+  the API on webhook delivery after verifying event order in a prototype".
 - `local` — a choice for that piece of work only; its effect ends with the
   work: the steps taken that time, doing it now or later, the scope of the
   task, a temporary switch in operation. Examples: "commit the generated mocks
@@ -310,7 +313,8 @@ Limits (`judgment_add` rejects values over them):
 - `options`: up to 6; each `label` 1 to 300 characters.
 - `ai_decisions`: up to 10; each 1 to 300 characters.
 - `evidence`: up to 3; each 1 to 200 characters.
-- A new workstream: `name` 1 to 80 characters, `summary` up to 200.
+- A new workstream: `name` 1 to 80 characters, `summary` up to 200, `scope`
+  `major` or `minor` (optional).
 - Up to 20 judgments per call.
 
 **Never fill in a reason by guessing.** When the record does not state why the
@@ -336,8 +340,14 @@ address or a secret, mask that part or drop the quote.
 
 - Pick the workstream from the `project_context` list whenever one fits, and send
   its `id`.
-- Only when none fits, send a new `name` with a one-sentence `summary`,
-  following `workstream_rule`.
+- Only when none fits, send a new `name` with a one-sentence `summary` and
+  `scope` (`major` or `minor`), following `workstream_rule`:
+  - `major` — a main effort, core pillar, shared foundation, or substantial
+    technical spike of the project.
+  - `minor` — a small improvement task, narrow adjustment, or minor cleanup.
+  - If unsure, choose `major`. Never send `scope` to overwrite an existing
+    workstream (omit `scope` when sending `id`; if a name matches an existing
+    workstream, the server ignores `scope`).
 - **Never name a workstream after the topic of a single judgment.** A workstream is
   something the user worked on: a feature they built, a release or publishing
   task, a shared foundation, and so on. Many judgments belong to it.

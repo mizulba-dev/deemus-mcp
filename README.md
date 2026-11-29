@@ -14,8 +14,9 @@ The server speaks Streamable HTTP (stateless, `POST /mcp`) and forwards the clie
 | `project_merge`            | Merge one project into another (cannot be undone).                                                                                          |
 | `project_update`           | Change a project's name, summary, repository names or kind.                                                                                 |
 | `project_delete`           | Delete a project that has no judgments left.                                                                                                |
-| `workstream_update`        | Rename a workstream or rewrite its summary.                                                                                                 |
+| `workstream_update`        | Rename a workstream, rewrite its summary, or change its scope.                                                                              |
 | `workstream_merge`         | Merge one workstream into another of the same project.                                                                                      |
+| `workstream_scope_set`     | Set the scope (major or minor) of up to 100 workstreams; scopes you set yourself are kept.                                                  |
 | `judgment_add`             | Record up to 20 judgments for a project.                                                                                                    |
 | `judgment_search`          | Search the judgments of a project, including the options you rejected.                                                                      |
 | `judgment_get`             | Get one judgment with every field, including quotes and skills.                                                                             |

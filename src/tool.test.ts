@@ -75,6 +75,12 @@ const annotationCases = [
     destructive: true,
   },
   {
+    name: "workstream_scope_set",
+    readOnly: false,
+    idempotent: true,
+    destructive: false,
+  },
+  {
     name: "judgment_get",
     readOnly: true,
     idempotent: true,
@@ -191,7 +197,7 @@ const annotationCases = [
 ];
 
 describe("tool definitions", () => {
-  it("registers exactly the twenty-eight tools in order", () => {
+  it("registers exactly the twenty-nine tools in order", () => {
     expect(tools.map((t) => t.definition.name)).toEqual([
       "project_list",
       "project_create",
@@ -201,6 +207,7 @@ describe("tool definitions", () => {
       "project_delete",
       "workstream_update",
       "workstream_merge",
+      "workstream_scope_set",
       "judgment_add",
       "judgment_search",
       "judgment_get",
@@ -521,6 +528,20 @@ describe("tool definitions", () => {
     expect(byName("judgment_add").definition.description).toContain(
       "if unsure, direction",
     );
+    expect(byName("judgment_add").definition.description).toContain(
+      "technical spikes or prototypes",
+    );
+    expect(
+      (
+        byName("judgment_add").definition.inputSchema.properties as {
+          judgments: {
+            items: {
+              properties: { scope: { description: string } };
+            };
+          };
+        }
+      ).judgments.items.properties.scope.description,
+    ).toContain("technical spikes or prototypes");
     expect(byName("judgment_update").definition.description).toContain(
       "judgment_scope_set never overwrites it",
     );
@@ -529,6 +550,76 @@ describe("tool definitions", () => {
         "scope_by_user",
       );
     }
+  });
+
+  it("exposes major or minor scope on judgment_add workstream, workstream_update and workstream_scope_set", () => {
+    const add = byName("judgment_add").definition.inputSchema as {
+      properties: {
+        judgments: {
+          items: {
+            properties: {
+              workstream: {
+                properties: { scope: { type: string; enum: string[] } };
+              };
+            };
+          };
+        };
+      };
+    };
+    expect(
+      add.properties.judgments.items.properties.workstream.properties.scope,
+    ).toMatchObject({
+      type: "string",
+      enum: ["major", "minor"],
+    });
+
+    const update = byName("workstream_update").definition;
+    expect(
+      (
+        update.inputSchema.properties as {
+          scope: { type: string; enum: string[] };
+        }
+      ).scope,
+    ).toMatchObject({
+      type: "string",
+      enum: ["major", "minor"],
+    });
+    expect(update.description).toContain(
+      "workstream_scope_set never overwrites it",
+    );
+
+    const scopeSet = byName("workstream_scope_set").definition;
+    expect(scopeSet.inputSchema.required).toEqual(["items"]);
+    const itemsSchema = scopeSet.inputSchema.properties.items as {
+      minItems: number;
+      maxItems: number;
+      items: {
+        properties: { scope: { type: string; enum: string[] } };
+        required: string[];
+      };
+    };
+    expect(itemsSchema.minItems).toBe(1);
+    expect(itemsSchema.maxItems).toBe(100);
+    expect(itemsSchema.items.required).toEqual(["workstream_id", "scope"]);
+    expect(itemsSchema.items.properties.scope).toMatchObject({
+      type: "string",
+      enum: ["major", "minor"],
+    });
+    expect(scopeSet.description).toContain("skipped_user_set");
+    expect(scopeSet.description).toContain("only when the user asked");
+
+    const projectContextDesc = byName("project_context").definition.description;
+    for (const phrase of [
+      "scope",
+      "scope_by_user",
+      "front_count",
+      "workstream_scope_set",
+    ]) {
+      expect(projectContextDesc).toContain(phrase);
+    }
+    expect(byName("publish_context").definition.description).toContain(
+      "workstream_scope",
+    );
   });
 
   it("describes judgment_scope_list and judgment_scope_set", () => {
@@ -592,6 +683,7 @@ describe("validateArgs", () => {
       "name",
       "summary",
       "create_new",
+      "scope",
     ]);
   });
 
@@ -670,6 +762,23 @@ describe("tool to API mapping", () => {
   });
 
   it("project_context -> GET /api/v1/mcp/projects/:id/context", async () => {
+    const response = {
+      project: { id: 12, name: "Example" },
+      workstreams: [
+        {
+          id: 3,
+          name: "Core setup",
+          summary: "Initial setup",
+          judgment_count: 4,
+          front_count: 2,
+          scope: null,
+          scope_by_user: false,
+        },
+      ],
+      skills: { tech: [], domain: [] },
+      workstream_rule: "Group related judgments.",
+    };
+    api.respondWith(() => ({ body: response }));
     const client = createApiClient(api.url, "oat_t");
 
     const result = await byName("project_context").handler(
@@ -678,9 +787,125 @@ describe("tool to API mapping", () => {
     );
 
     expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toEqual(response);
     expect(api.requests).toHaveLength(1);
     expect(api.requests[0].method).toBe("GET");
     expect(api.requests[0].path).toBe("/api/v1/mcp/projects/12/context");
+  });
+
+  it("judgment_add forwards workstream.scope for new workstreams", async () => {
+    api.respondWith(() => ({
+      body: { results: [{ status: "saved", judgment_id: 10 }] },
+    }));
+    const client = createApiClient(api.url, "oat_t");
+    const payload = {
+      source: judgmentsBody.source,
+      judgments: [
+        {
+          ...judgmentsBody.judgments[0],
+          workstream: {
+            name: "Button alignment",
+            summary: "Small UI alignment tweaks.",
+            scope: "minor",
+          },
+        },
+      ],
+    };
+
+    const result = await byName("judgment_add").handler(
+      { project_id: 12, ...payload },
+      client,
+    );
+
+    expect(result.isError).toBeFalsy();
+    expect(api.requests[0].body).toEqual(payload);
+  });
+
+  it("workstream_update -> PATCH /api/v1/mcp/workstreams/:id forwards scope and rejects invalid scope", async () => {
+    api.respondWith(() => ({
+      body: { workstream: { id: 6, scope: "minor", scope_by_user: true } },
+    }));
+    const client = createApiClient(api.url, "oat_t");
+
+    const okResult = await byName("workstream_update").handler(
+      { workstream_id: 6, scope: "minor", ignored: "x" },
+      client,
+    );
+
+    expect(okResult.isError).toBeFalsy();
+    expect(api.requests).toHaveLength(1);
+    expect(api.requests[0].method).toBe("PATCH");
+    expect(api.requests[0].path).toBe("/api/v1/mcp/workstreams/6");
+    expect(api.requests[0].body).toEqual({ scope: "minor" });
+
+    for (const badScope of ["direction", "invalid", "", 123]) {
+      const bad = await byName("workstream_update").handler(
+        { workstream_id: 6, scope: badScope },
+        client,
+      );
+      expect(bad.isError, String(badScope)).toBe(true);
+      expect((bad.structuredContent?.error as { code: string }).code).toBe(
+        "invalid_input",
+      );
+    }
+    expect(api.requests).toHaveLength(1);
+  });
+
+  it("workstream_scope_set -> POST /api/v1/mcp/workstreams/scope with items only", async () => {
+    api.respondWith(() => ({
+      body: { updated: [1], skipped_user_set: [2], not_found: [3] },
+    }));
+    const client = createApiClient(api.url, "oat_t");
+    const items = [
+      { workstream_id: 1, scope: "major" },
+      { workstream_id: 2, scope: "minor" },
+      { workstream_id: 3, scope: "major" },
+    ];
+
+    const result = await byName("workstream_scope_set").handler(
+      { items, ignored: "x" },
+      client,
+    );
+
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toEqual({
+      updated: [1],
+      skipped_user_set: [2],
+      not_found: [3],
+    });
+    expect(api.requests).toHaveLength(1);
+    expect(api.requests[0].method).toBe("POST");
+    expect(api.requests[0].path).toBe("/api/v1/mcp/workstreams/scope");
+    expect(api.requests[0].body).toEqual({ items });
+    expect(validateArgs(byName("workstream_scope_set").definition, {})).toBe(
+      "items is required",
+    );
+  });
+
+  it("workstream_scope_set rejects invalid scope, bad id, empty or over-100 items without calling API", async () => {
+    const client = createApiClient(api.url, "oat_t");
+    const overLimit = Array.from({ length: 101 }, (_, i) => ({
+      workstream_id: i + 1,
+      scope: "major",
+    }));
+
+    for (const args of [
+      {},
+      { items: [] },
+      { items: overLimit },
+      { items: [{ workstream_id: 0, scope: "major" }] },
+      { items: [{ workstream_id: "1", scope: "major" }] },
+      { items: [{ workstream_id: 1, scope: "direction" }] },
+      { items: [{ workstream_id: 1, scope: "invalid" }] },
+      { items: [{ workstream_id: 1, scope: "" }] },
+    ]) {
+      const result = await byName("workstream_scope_set").handler(args, client);
+      expect(result.isError, JSON.stringify(args)).toBe(true);
+      expect((result.structuredContent?.error as { code: string }).code).toBe(
+        "invalid_input",
+      );
+    }
+    expect(api.requests).toHaveLength(0);
   });
 
   it("judgment_add -> POST /api/v1/mcp/projects/:id/judgments and returns results as is", async () => {
@@ -844,11 +1069,26 @@ describe("tool to API mapping", () => {
   });
 
   it("publish_context -> GET /api/v1/mcp/publish/context", async () => {
+    const response = {
+      projects: [],
+      judgments: [
+        {
+          id: 5,
+          title: "Choose approach",
+          workstream: "Core",
+          workstream_scope: "major",
+          scope: "direction",
+        },
+      ],
+      next_before_id: null,
+    };
+    api.respondWith(() => ({ body: response }));
     const client = createApiClient(api.url, "oat_t");
 
     const result = await byName("publish_context").handler({}, client);
 
     expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toEqual(response);
     expect(api.requests).toHaveLength(1);
     expect(api.requests[0].method).toBe("GET");
     expect(api.requests[0].path).toBe("/api/v1/mcp/publish/context");
