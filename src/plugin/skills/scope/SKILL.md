@@ -28,23 +28,29 @@ is not connected and stop.
 
 Choose one of two for each judgment:
 
-- `direction` — it still holds after the work is done, and later work builds
-  on it: a mechanism, how data is kept, the structure of a screen, pricing or
-  limits, how something is published, and approach or design findings from
-  technical spikes or prototypes that later implementation builds on (do not
-  mark a spike's design choice `local` just because the prototype itself ended).
+- `direction` — it still holds after the work is done and shapes later
+  implementation or the product itself: a mechanism, how data is kept,
+  information design or the structure of a screen, pricing or limits, how
+  something is published, and approach or design findings from technical
+  spikes or prototypes that later implementation builds on (do not mark a
+  spike's design choice `local` just because the prototype itself ended).
   Examples: "keep the refresh token in an HttpOnly cookie", "cap each user at
   50 API calls a day", "split the settings page into three tabs", "re-fetch
   current state from the API on webhook delivery after verifying event order in
   a prototype".
-- `local` — a choice for that piece of work only; its effect ends with the
+- `local` — a choice for that piece of work only (its effect ends with the
   work: the steps taken that time, doing it now or later, the scope of the
-  task, a temporary switch in operation. Examples: "commit the generated mocks
-  in this change", "leave the translation for a later change", "turn off the
-  nightly job while the migration runs".
+  task, a temporary switch in operation), or small polish that does not set a
+  design policy or screen structure (a single wording change, tweaking colors
+  on one screen, showing or hiding a single label or badge). Examples:
+  "commit the generated mocks in this change", "leave the translation for a
+  later change", "turn off the nightly job while the migration runs",
+  "changing a single button label", "tweaking accent colors on one screen",
+  "hiding a single badge on a row".
 
 If you are unsure, choose `direction`. Judge from the title, situation,
-decision and rejected options; do not guess beyond what they say.
+decision and rejected options; do not guess beyond what they say, and do not
+mark small polish `direction` merely because the change stays in the code.
 
 ### Workstream scope (`major` or `minor`)
 
