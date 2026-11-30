@@ -1,4 +1,4 @@
-FROM node:22-alpine AS build
+FROM node:26.13-alpine AS build
 
 WORKDIR /app
 
@@ -8,7 +8,7 @@ RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build
 
-FROM node:22-alpine AS prod
+FROM node:26.13-alpine AS prod
 
 # node は SIGTERM ハンドラを持たず PID 1 では既定動作も無効になるため、tini でシグナルを転送する
 RUN apk add --no-cache tini
