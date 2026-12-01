@@ -13,6 +13,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+const serviceName = "deemus";
+const serverUrl = "https://mcp.deemus.app/mcp";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const pluginRoot = join(root, "src/plugin");
 
@@ -93,11 +96,11 @@ describe("plugin manifests", () => {
       const servers = readJson(join("src/plugin", ref as string))
         .mcpServers as Record<string, Record<string, unknown>>;
 
-      expect(Object.keys(servers), file).toEqual(["deemus"]);
-      const { _meta, ...server } = servers.deemus;
+      expect(Object.keys(servers), file).toEqual([serviceName]);
+      const { _meta, ...server } = servers[serviceName];
       expect(server, file).toEqual({
         type: "http",
-        url: "https://mcp.deemus.app/mcp",
+        url: serverUrl,
       });
     }
   });
@@ -108,9 +111,23 @@ describe("plugin manifests", () => {
       unknown
     >;
 
-    expect(Object.keys(servers)).toEqual(["deemus"]);
-    expect(servers.deemus).toEqual({ serverUrl: "https://mcp.deemus.app/mcp" });
+    expect(Object.keys(servers)).toEqual([serviceName]);
+    expect(servers[serviceName]).toEqual({ serverUrl });
     expect(existsSync(join(pluginRoot, "hooks.json"))).toBe(false);
+  });
+
+  it("declares no hooks in any plugin.json", () => {
+    for (const file of [claudeManifest, codexManifest, antigravityManifest]) {
+      expect(Object.keys(readJson(file)), file).not.toContain("hooks");
+    }
+  });
+
+  it("ships no hooks directory or root .mcp.json in the plugin", () => {
+    expect(
+      ["hooks", ".mcp.json"].filter((name) =>
+        existsSync(join(pluginRoot, name)),
+      ),
+    ).toEqual([]);
   });
 
   it("ships no executable files under src/plugin", () => {
