@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startMockApi, type MockApi } from "../../testing/mock-api.js";
 import { ApiError, createApiClient } from "./client.js";
 
@@ -190,8 +190,18 @@ describe("api client", () => {
     ["an offset hour out of range", "2026-12-02T09:30:00+24:00"],
     ["an offset minute out of range", "2026-12-02T09:30:00+09:60"],
     ["a leap second", "2016-12-31T23:59:60Z"],
+    ["an offset that moves it past year 9999", "9999-12-31T23:00:00-05:00"],
+    ["an offset that moves it before year 0000", "0000-01-01T00:00:00+01:00"],
+    [
+      "an offset minute that moves it past year 9999",
+      "9999-12-31T23:59:00-00:01",
+    ],
+    [
+      "an offset minute that moves it before year 0000",
+      "0000-01-01T00:00:59+00:01",
+    ],
   ])(
-    "ignores a body retry_at that is not RFC 3339 (%s) and falls back to Retry-After",
+    "ignores a body retry_at that is not an RFC 3339 time within years 0000-9999 (%s) and falls back to Retry-After",
     async (_, retryAt) => {
       api.respondWith(() => ({
         status: 429,
@@ -211,6 +221,8 @@ describe("api client", () => {
     ["fractional seconds", "2026-12-02T09:30:00.5Z"],
     ["lowercase separators", "2026-12-02t09:30:00z"],
     ["a leap day in year 0000", "0000-02-29T00:00:00Z"],
+    ["an offset landing on the last UTC second", "9999-12-31T23:58:59-00:01"],
+    ["an offset landing on the first UTC second", "0000-01-01T00:01:00+00:01"],
   ])("keeps an RFC 3339 body retry_at as given (%s)", async (_, retryAt) => {
     api.respondWith(() => ({
       status: 429,
@@ -261,6 +273,8 @@ describe("api client", () => {
     ["a weekday that does not match the date", "Tue, 02 Dec 2026 09:30:00 GMT"],
     ["a leap second", "Sat, 31 Dec 2016 23:59:60 GMT"],
     ["seconds past year 9999", "300000000000"],
+    ["a delay wrapped in no-break spaces", "\u00a030\u00a0"],
+    ["a date led by a no-break space", "\u00a0Wed, 02 Dec 2026 09:30:00 GMT"],
   ])(
     "leaves retryAt empty for a Retry-After that is neither delay-seconds nor an HTTP date (%s)",
     async (_, retryAfter) => {
@@ -277,6 +291,58 @@ describe("api client", () => {
       expect(error).toMatchObject({ status: 429, retryAt: undefined });
     },
   );
+
+  describe("rfc850-date with a two-digit year", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each([
+      [
+        "keeps the current century exactly 50 years ahead",
+        "2026-12-07T00:00:00Z",
+        "Monday, 07-Dec-76 00:00:00 GMT",
+        "2076-12-07T00:00:00.000Z",
+      ],
+      [
+        "keeps the current century when the 50th year's date is not yet past",
+        "2026-12-07T00:00:00Z",
+        "Wednesday, 01-Jan-76 00:00:00 GMT",
+        "2076-01-01T00:00:00.000Z",
+      ],
+      [
+        "moves to the previous century one second past 50 years ahead",
+        "2026-12-07T00:00:00Z",
+        "Tuesday, 07-Dec-76 00:00:01 GMT",
+        "1976-12-07T00:00:01.000Z",
+      ],
+      [
+        "moves to the previous century when the date is past 50 years ahead",
+        "2026-12-07T00:00:00Z",
+        "Friday, 31-Dec-76 00:00:00 GMT",
+        "1976-12-31T00:00:00.000Z",
+      ],
+      [
+        "keeps a leap day after moving to the previous century",
+        "2026-02-28T23:59:59Z",
+        "Sunday, 29-Feb-76 00:00:00 GMT",
+        "1976-02-29T00:00:00.000Z",
+      ],
+    ])("%s", async (_, now, retryAfter, want) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(now));
+      api.respondWith(() => ({
+        status: 429,
+        body: { error: "slow down", code: "rate_limited" },
+        headers: { "retry-after": retryAfter },
+      }));
+      const client = createApiClient(api.url, "oat_secret");
+
+      const error = await client.get("/x").catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ retryAt: want });
+    });
+  });
 
   it("leaves retryAt empty without a usable hint or outside 429", async () => {
     api.respondWith(() => ({

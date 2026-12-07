@@ -96,28 +96,48 @@ function utcTime(
   return date.setUTCHours(hour, minute, second);
 }
 
-function isRFC3339(value: string): boolean {
+function rfc3339Time(value: string): number | undefined {
   const m = RFC3339.exec(value);
-  if (!m) return false;
-  if (m[9] && (Number(m[9]) > 23 || Number(m[10]) > 59)) return false;
-  return (
-    utcTime(
-      Number(m[1]),
-      Number(m[2]),
-      Number(m[3]),
-      Number(m[4]),
-      Number(m[5]),
-      Number(m[6]),
-    ) !== undefined
+  if (!m) return undefined;
+  if (m[9] && (Number(m[9]) > 23 || Number(m[10]) > 59)) return undefined;
+  const local = utcTime(
+    Number(m[1]),
+    Number(m[2]),
+    Number(m[3]),
+    Number(m[4]),
+    Number(m[5]),
+    Number(m[6]),
   );
+  if (local === undefined || !m[9]) return local;
+  const offset = (Number(m[9]) * 60 + Number(m[10])) * 60_000;
+  return m[8].startsWith("-") ? local + offset : local - offset;
 }
 
-// RFC 9110 §5.6.7: rfc850-date の 2 桁の年は、50 年より先に見えたら 1 世紀前と読む。
-function rfc850Year(twoDigits: number, now: number): number {
-  const current = new Date(now).getUTCFullYear();
-  let year = current - (current % 100) + twoDigits;
-  if (year > current + 50) year -= 100;
-  return year;
+// RFC 9110 §5.6.7: rfc850-date の 2 桁の年は、時刻が 50 年より先に見えたら 1 世紀前と読む。
+function rfc850Year(
+  twoDigits: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+  now: number,
+): number {
+  const current = new Date(now);
+  const year =
+    current.getUTCFullYear() - (current.getUTCFullYear() % 100) + twoDigits;
+  const stamp = [year, month, day, hour, minute, second, 0];
+  const limit = [
+    current.getUTCFullYear() + 50,
+    current.getUTCMonth() + 1,
+    current.getUTCDate(),
+    current.getUTCHours(),
+    current.getUTCMinutes(),
+    current.getUTCSeconds(),
+    current.getUTCMilliseconds(),
+  ];
+  const i = stamp.findIndex((v, k) => v !== limit[k]);
+  return i >= 0 && stamp[i] > limit[i] ? year - 100 : year;
 }
 
 function parseRetryAfter(value: string, now: number): number | undefined {
@@ -136,13 +156,20 @@ function parseRetryAfter(value: string, now: number): number | undefined {
   }
   m = RFC850_DATE.exec(value);
   if (m) {
-    return utcTime(
-      rfc850Year(Number(m[4]), now),
+    const [month, day, hour, minute, second] = [
       MONTHS.indexOf(m[3]) + 1,
       Number(m[2]),
       Number(m[5]),
       Number(m[6]),
       Number(m[7]),
+    ];
+    return utcTime(
+      rfc850Year(Number(m[4]), month, day, hour, minute, second, now),
+      month,
+      day,
+      hour,
+      minute,
+      second,
       m[1],
     );
   }
@@ -161,22 +188,24 @@ function parseRetryAfter(value: string, now: number): number | undefined {
   return undefined;
 }
 
+function inRange(time: number | undefined): time is number {
+  return time !== undefined && time >= MIN_TIME && time <= MAX_TIME;
+}
+
 // retryAtFrom は 429 の次に送れる時刻（RFC 3339）。本文の retry_at（RFC 3339 のみ）を優先し、無ければ Retry-After
-// （RFC 9110 の delay-seconds か HTTP-date）から求める。0000〜9999 年に収まらない値は undefined（429 の誤りそのものは落とさない）。
+// （RFC 9110 の delay-seconds か HTTP-date）から求める。UTC で 0000〜9999 年に収まらない値は undefined（429 の誤りそのものは落とさない）。
 function retryAtFrom(
   bodyRetryAt: string | undefined,
   retryAfter: string | null,
   now: number,
 ): string | undefined {
-  if (bodyRetryAt && isRFC3339(bodyRetryAt)) {
+  if (bodyRetryAt && inRange(rfc3339Time(bodyRetryAt))) {
     return bodyRetryAt;
   }
   if (!retryAfter) return undefined;
-  const time = parseRetryAfter(retryAfter.trim(), now);
-  if (time === undefined || !(time >= MIN_TIME && time <= MAX_TIME)) {
-    return undefined;
-  }
-  return new Date(time).toISOString();
+  // 前後の OWS は SP と HTAB だけ（RFC 9110 §5.6.3）。
+  const time = parseRetryAfter(retryAfter.replace(/^[ \t]+|[ \t]+$/g, ""), now);
+  return inRange(time) ? new Date(time).toISOString() : undefined;
 }
 
 function parseErrorBody(
