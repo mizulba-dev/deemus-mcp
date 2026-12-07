@@ -11,6 +11,7 @@ export interface RecordedRequest {
 export interface MockApiResponse {
   status?: number;
   body?: unknown;
+  headers?: Record<string, string>;
 }
 
 export interface MockApi {
@@ -42,6 +43,7 @@ export async function startMockApi(): Promise<MockApi> {
       const response = responder(recorded) ?? { body: { ok: true } };
       res.writeHead(response.status ?? 200, {
         "content-type": "application/json",
+        ...response.headers,
       });
       res.end(JSON.stringify(response.body ?? {}));
     });

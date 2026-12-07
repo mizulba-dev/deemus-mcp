@@ -54,6 +54,24 @@ interface ApiConfig {
   accessToken?: string;
 }
 
+// retryAtFrom は 429 の次に送れる時刻（RFC 3339）。本文の retry_at を優先し、無ければ Retry-After（秒か HTTP 日付）から求める。
+// 表せない値なら undefined（429 の誤りそのものは落とさない）。
+function retryAtFrom(
+  bodyRetryAt: string | undefined,
+  retryAfter: string | null,
+  now: number,
+): string | undefined {
+  if (bodyRetryAt && !Number.isNaN(Date.parse(bodyRetryAt))) {
+    return bodyRetryAt;
+  }
+  if (!retryAfter) return undefined;
+  const value = retryAfter.trim();
+  const date = /^\d+$/.test(value)
+    ? new Date(now + Number(value) * 1000)
+    : new Date(Date.parse(value));
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
 function parseErrorBody(
   text: string,
   status: number,
@@ -118,7 +136,14 @@ export async function apiRequest<T = unknown>(
       await response.text(),
       response.status,
     );
-    throw new ApiError(message, response.status, code, retryAt);
+    throw new ApiError(
+      message,
+      response.status,
+      code,
+      response.status === 429
+        ? retryAtFrom(retryAt, response.headers.get("retry-after"), Date.now())
+        : undefined,
+    );
   }
 
   if (response.status === 204) {

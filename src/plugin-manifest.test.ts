@@ -113,7 +113,9 @@ describe("plugin manifests", () => {
 
     expect(Object.keys(servers)).toEqual([serviceName]);
     expect(servers[serviceName]).toEqual({ serverUrl });
-    expect(existsSync(join(pluginRoot, "hooks.json"))).toBe(false);
+    expect(Object.keys(readJson(antigravityManifest))).not.toContain(
+      "mcpServers",
+    );
   });
 
   it("declares no hooks in any plugin.json", () => {
@@ -122,9 +124,9 @@ describe("plugin manifests", () => {
     }
   });
 
-  it("ships no hooks directory or root .mcp.json in the plugin", () => {
+  it("ships no hooks directory, hooks.json or root .mcp.json in the plugin", () => {
     expect(
-      ["hooks", ".mcp.json"].filter((name) =>
+      ["hooks", "hooks.json", ".mcp.json"].filter((name) =>
         existsSync(join(pluginRoot, name)),
       ),
     ).toEqual([]);
