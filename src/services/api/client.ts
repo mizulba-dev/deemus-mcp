@@ -54,22 +54,129 @@ interface ApiConfig {
   accessToken?: string;
 }
 
-// retryAtFrom は 429 の次に送れる時刻（RFC 3339）。本文の retry_at を優先し、無ければ Retry-After（秒か HTTP 日付）から求める。
-// 表せない値なら undefined（429 の誤りそのものは落とさない）。
+const RFC3339 =
+  /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(\.\d+)?([Zz]|[+-](\d{2}):(\d{2}))$/;
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTH = "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)";
+const TIME = "(\\d{2}):(\\d{2}):(\\d{2})";
+const IMF_FIXDATE = new RegExp(
+  `^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), (\\d{2}) ${MONTH} (\\d{4}) ${TIME} GMT$`,
+);
+const RFC850_DATE = new RegExp(
+  `^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), (\\d{2})-${MONTH}-(\\d{2}) ${TIME} GMT$`,
+);
+const ASCTIME_DATE = new RegExp(
+  `^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) ${MONTH} ([ \\d]\\d) ${TIME} (\\d{4})$`,
+);
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const MIN_TIME = new Date(0).setUTCFullYear(0, 0, 1);
+const MAX_TIME = new Date(0).setUTCFullYear(9999, 11, 31) + 86_399_999;
+
+// うるう秒（秒の 60）は受けない。
+function utcTime(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+  weekday?: string,
+): number | undefined {
+  if (hour > 23 || minute > 59 || second > 59) return undefined;
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day ||
+    (weekday !== undefined && DAYS[date.getUTCDay()] !== weekday.slice(0, 3))
+  ) {
+    return undefined;
+  }
+  return date.setUTCHours(hour, minute, second);
+}
+
+function isRFC3339(value: string): boolean {
+  const m = RFC3339.exec(value);
+  if (!m) return false;
+  if (m[9] && (Number(m[9]) > 23 || Number(m[10]) > 59)) return false;
+  return (
+    utcTime(
+      Number(m[1]),
+      Number(m[2]),
+      Number(m[3]),
+      Number(m[4]),
+      Number(m[5]),
+      Number(m[6]),
+    ) !== undefined
+  );
+}
+
+// RFC 9110 §5.6.7: rfc850-date の 2 桁の年は、50 年より先に見えたら 1 世紀前と読む。
+function rfc850Year(twoDigits: number, now: number): number {
+  const current = new Date(now).getUTCFullYear();
+  let year = current - (current % 100) + twoDigits;
+  if (year > current + 50) year -= 100;
+  return year;
+}
+
+function parseRetryAfter(value: string, now: number): number | undefined {
+  if (/^\d+$/.test(value)) return now + Number(value) * 1000;
+  let m = IMF_FIXDATE.exec(value);
+  if (m) {
+    return utcTime(
+      Number(m[4]),
+      MONTHS.indexOf(m[3]) + 1,
+      Number(m[2]),
+      Number(m[5]),
+      Number(m[6]),
+      Number(m[7]),
+      m[1],
+    );
+  }
+  m = RFC850_DATE.exec(value);
+  if (m) {
+    return utcTime(
+      rfc850Year(Number(m[4]), now),
+      MONTHS.indexOf(m[3]) + 1,
+      Number(m[2]),
+      Number(m[5]),
+      Number(m[6]),
+      Number(m[7]),
+      m[1],
+    );
+  }
+  m = ASCTIME_DATE.exec(value);
+  if (m) {
+    return utcTime(
+      Number(m[7]),
+      MONTHS.indexOf(m[2]) + 1,
+      Number(m[3].trim()),
+      Number(m[4]),
+      Number(m[5]),
+      Number(m[6]),
+      m[1],
+    );
+  }
+  return undefined;
+}
+
+// retryAtFrom は 429 の次に送れる時刻（RFC 3339）。本文の retry_at（RFC 3339 のみ）を優先し、無ければ Retry-After
+// （RFC 9110 の delay-seconds か HTTP-date）から求める。0000〜9999 年に収まらない値は undefined（429 の誤りそのものは落とさない）。
 function retryAtFrom(
   bodyRetryAt: string | undefined,
   retryAfter: string | null,
   now: number,
 ): string | undefined {
-  if (bodyRetryAt && !Number.isNaN(Date.parse(bodyRetryAt))) {
+  if (bodyRetryAt && isRFC3339(bodyRetryAt)) {
     return bodyRetryAt;
   }
   if (!retryAfter) return undefined;
-  const value = retryAfter.trim();
-  const date = /^\d+$/.test(value)
-    ? new Date(now + Number(value) * 1000)
-    : new Date(Date.parse(value));
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+  const time = parseRetryAfter(retryAfter.trim(), now);
+  if (time === undefined || !(time >= MIN_TIME && time <= MAX_TIME)) {
+    return undefined;
+  }
+  return new Date(time).toISOString();
 }
 
 function parseErrorBody(

@@ -182,6 +182,102 @@ describe("api client", () => {
     });
   });
 
+  it.each([
+    ["a date without time", "2026-12-02"],
+    ["a time without offset", "2026-12-02T09:30:00"],
+    ["a day out of range", "2026-02-30T09:30:00Z"],
+    ["an hour out of range", "2026-12-02T24:30:00Z"],
+    ["an offset hour out of range", "2026-12-02T09:30:00+24:00"],
+    ["an offset minute out of range", "2026-12-02T09:30:00+09:60"],
+    ["a leap second", "2016-12-31T23:59:60Z"],
+  ])(
+    "ignores a body retry_at that is not RFC 3339 (%s) and falls back to Retry-After",
+    async (_, retryAt) => {
+      api.respondWith(() => ({
+        status: 429,
+        body: { error: "slow down", code: "rate_limited", retry_at: retryAt },
+        headers: { "retry-after": "Wed, 02 Dec 2026 09:30:00 GMT" },
+      }));
+      const client = createApiClient(api.url, "oat_secret");
+
+      const error = await client.get("/x").catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ retryAt: "2026-12-02T09:30:00.000Z" });
+    },
+  );
+
+  it.each([
+    ["a numeric offset", "2026-12-02T18:30:00+09:00"],
+    ["fractional seconds", "2026-12-02T09:30:00.5Z"],
+    ["lowercase separators", "2026-12-02t09:30:00z"],
+    ["a leap day in year 0000", "0000-02-29T00:00:00Z"],
+  ])("keeps an RFC 3339 body retry_at as given (%s)", async (_, retryAt) => {
+    api.respondWith(() => ({
+      status: 429,
+      body: { error: "slow down", code: "rate_limited", retry_at: retryAt },
+      headers: { "retry-after": "30" },
+    }));
+    const client = createApiClient(api.url, "oat_secret");
+
+    const error = await client.get("/x").catch((e: unknown) => e);
+
+    expect(error).toMatchObject({ retryAt });
+  });
+
+  it.each([
+    [
+      "an rfc850-date",
+      "Wednesday, 02-Dec-26 09:30:00 GMT",
+      "2026-12-02T09:30:00.000Z",
+    ],
+    ["an asctime-date", "Wed Dec  2 09:30:00 2026", "2026-12-02T09:30:00.000Z"],
+    [
+      "an IMF-fixdate before 1970",
+      "Wed, 31 Dec 1969 23:59:59 GMT",
+      "1969-12-31T23:59:59.000Z",
+    ],
+  ])(
+    "derives retryAt from a Retry-After in %s",
+    async (_, retryAfter, want) => {
+      api.respondWith(() => ({
+        status: 429,
+        body: { error: "slow down", code: "rate_limited" },
+        headers: { "retry-after": retryAfter },
+      }));
+      const client = createApiClient(api.url, "oat_secret");
+
+      const error = await client.get("/x").catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ retryAt: want });
+    },
+  );
+
+  it.each([
+    ["a fractional delay", "1.5"],
+    ["a negative delay", "-30"],
+    ["an ISO date", "2026-12-02"],
+    ["a day out of range", "Mon, 30 Feb 2026 09:30:00 GMT"],
+    ["a non-GMT zone", "Wed, 02 Dec 2026 09:30:00 +0900"],
+    ["a weekday that does not match the date", "Tue, 02 Dec 2026 09:30:00 GMT"],
+    ["a leap second", "Sat, 31 Dec 2016 23:59:60 GMT"],
+    ["seconds past year 9999", "300000000000"],
+  ])(
+    "leaves retryAt empty for a Retry-After that is neither delay-seconds nor an HTTP date (%s)",
+    async (_, retryAfter) => {
+      api.respondWith(() => ({
+        status: 429,
+        body: { error: "slow down", code: "rate_limited" },
+        headers: { "retry-after": retryAfter },
+      }));
+      const client = createApiClient(api.url, "oat_secret");
+
+      const error = await client.get("/x").catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error).toMatchObject({ status: 429, retryAt: undefined });
+    },
+  );
+
   it("leaves retryAt empty without a usable hint or outside 429", async () => {
     api.respondWith(() => ({
       status: 429,
