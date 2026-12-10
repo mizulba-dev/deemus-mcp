@@ -12,8 +12,8 @@ export const publishSuggestTool: ToolHandler = {
       "3) Send everything in one call: up to 50 judgments and up to 20 projects. Suggestions from an earlier call that the user has not decided on are replaced by this call, so do not split them across calls. " +
       "4) Each item needs an id and a reason of 1 to 200 characters, one sentence taken from what the record says. Do not guess a reason and do not write a reason for the user. " +
       "For a judgment, set highlight to true to also suggest it as a highlight of its project (at most 3 per project, counting those already highlighted). " +
-      "5) Do not send a judgment or project whose previously is dismissed, one that is already shown or highlighted, or a project of kind work; the server skips them. " +
-      "6) Results keep the order of the input: saved, skipped (skip_reason: work_project, superseded, local_or_delegated, already_shown, dismissed_before or project_already_shown) or invalid (see errors). " +
+      "5) Do not send a judgment or project whose previously is dismissed, or one that is already shown or highlighted; the server skips them. " +
+      "6) Results keep the order of the input: saved, skipped (skip_reason: superseded, local_or_delegated, already_shown, dismissed_before or project_already_shown) or invalid (see errors). " +
       "Also returns pending_count, the number of suggestions waiting for the user. " +
       "7) Do not write secrets (keys, tokens, passwords) or personal information, or names of people or customers.",
     inputSchema: {

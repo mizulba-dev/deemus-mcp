@@ -46,15 +46,16 @@ not connected and stop.
      null.
    - Highlight 1 or 2 judgments per project (`highlight` true): the ones that
      best show how the user weighs choices in that project.
-   - Suggest projects that have many judgments that set a direction,
-     especially personal projects.
+   - Suggest projects that have many judgments that set a direction.
+   - Projects of kind `work` and their judgments are suggested like the
+     others. Read them more strictly for the next rule, since they come from
+     the user's job.
    - Leave out judgments that are mostly about a procedure, and anything that
      reads as a company name, a customer, or an internal circumstance.
    - A judgment with `needs_reason` true can be suggested; the user writes
      their own reason before it can be shown. Do not write a reason for them.
-   - Do not send what `previously` marks as `dismissed`, what is already
-     `shown` or `highlighted`, or projects of kind `work`; the server skips
-     them.
+   - Do not send what `previously` marks as `dismissed` or what is already
+     `shown` or `highlighted`; the server skips them.
 3. Write one `reason` per item (1 to 200 characters), one sentence taken from
    what the record says. Do not fill gaps with guesses.
 4. Call `publish_suggest` once with everything: up to 50 judgments and 20
@@ -66,10 +67,11 @@ not connected and stop.
    everything again in one call, including the saved ones.
 6. Summarize to the user, in this order:
    - What you suggested (how many judgments and projects, with a few titles).
-   - What needs their check: judgments that need a reason, and projects of
-     kind work.
+   - What needs their check: judgments that need a reason, and what you
+     suggested from projects of kind work (ask them to check that nothing
+     their employer or customers would mind is shown).
    - What you did not suggest, one line per kind (already shown, turned down
-     before, local or delegated, work projects, superseded).
+     before, local or delegated, superseded).
    - Finish with: "公開準備で採用か外すかを決め、公開ページを更新してください" (in
      the user's language).
 
