@@ -8,7 +8,7 @@ export async function handlePublishSuggest(
   return run(async () =>
     apiClient.post(
       "/api/v1/mcp/publish/suggestions",
-      pick(args, ["judgments", "projects"]),
+      pick(args, ["project_id", "judgments", "projects"]),
     ),
   );
 }

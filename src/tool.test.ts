@@ -377,9 +377,14 @@ describe("tool definitions", () => {
       "up to 50 per call",
       "needs_reason (",
       "previously (null, adopted or dismissed",
-      "Only the first call (without before_id)",
+      "only the first call (without before_id)",
       "next_before_id",
       "delegated judgments are left out",
+      "view set to projects",
+      "candidate_count",
+      "needs_reason_count",
+      "workstreams scoped as minor",
+      "outcome (",
     ]) {
       expect(description).toContain(phrase);
     }
@@ -405,9 +410,12 @@ describe("tool definitions", () => {
       "only when the user asked you to suggest",
       "never after recording or on your own",
       "publish_context first",
-      "read every page",
-      "Send everything in one call",
+      "read every page of the project",
+      "Send one project per call",
       "replaced by this call",
+      "suggestions for other projects stay",
+      "at most 3 of them with needs_reason true",
+      "project of kind work",
       "1 to 200 characters",
       "Do not guess a reason",
       "changes no mark and shows nothing",
@@ -1139,6 +1147,56 @@ describe("tool to API mapping", () => {
     expect(api.requests[0].path).toBe(
       "/api/v1/mcp/publish/context?before_id=42",
     );
+  });
+
+  it("publish_context with project_id and view -> GET with all of them", async () => {
+    const client = createApiClient(api.url, "oat_t");
+
+    await byName("publish_context").handler(
+      { project_id: 7, view: "needs_reason", before_id: 42 },
+      client,
+    );
+    await byName("publish_context").handler({ view: "projects" }, client);
+
+    expect(api.requests[0].path).toBe(
+      "/api/v1/mcp/publish/context?project_id=7&view=needs_reason&before_id=42",
+    );
+    expect(api.requests[1].path).toBe(
+      "/api/v1/mcp/publish/context?view=projects",
+    );
+  });
+
+  it("publish_context rejects a project_id or view of the wrong form", async () => {
+    const client = createApiClient(api.url, "oat_t");
+
+    for (const args of [
+      { project_id: 0 },
+      { project_id: "7" },
+      { view: "all" },
+      { view: 1 },
+    ]) {
+      const result = await byName("publish_context").handler(args, client);
+      expect(result.isError).toBe(true);
+    }
+    expect(api.requests).toHaveLength(0);
+  });
+
+  it("publish_suggest sends project_id when given", async () => {
+    api.respondWith(() => ({
+      body: { results: { judgments: [], projects: [] }, pending_count: 0 },
+    }));
+    const client = createApiClient(api.url, "oat_t");
+
+    await byName("publish_suggest").handler(
+      { project_id: 7, judgments: [], projects: [] },
+      client,
+    );
+
+    expect(api.requests[0].body).toEqual({
+      project_id: 7,
+      judgments: [],
+      projects: [],
+    });
   });
 
   it("publish_context rejects a before_id that is not a positive integer", async () => {

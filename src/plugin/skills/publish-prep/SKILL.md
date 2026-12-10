@@ -18,8 +18,8 @@ language too.
 
 ## Tools
 
-This skill uses the Deemus MCP tools whose names end in `project_list`,
-`publish_context` and `publish_suggest`. The prefix depends on how the server
+This skill uses the Deemus MCP tools whose names end in `publish_context` and
+`publish_suggest`. The prefix depends on how the server
 was connected; match on the end of the name only.
 
 If these tools are not available, tell the user that the Deemus MCP server is
@@ -27,53 +27,72 @@ not connected and stop.
 
 ## Steps
 
-1. Call `project_list` to see the projects. Then call `publish_context` and
-   read every page: while `next_before_id` is not null, call it again with
-   `before_id` set to that value. If a call returns the same `next_before_id`
-   as the one you sent, stop reading. If a call fails, wait a minute and retry
-   with the same `before_id`; if it fails again, go on with what you read and
-   tell the user how many judgments you read. Only the first call returns
-   `projects` (kind, summary, `shown`, `shown_count`, `highlighted_count`,
-   `previously`); read them from that response. Each judgment includes
-   `workstream` and `workstream_scope` (`major`, `minor`, or `null` when not
-   set yet).
-2. Choose what to suggest.
-   - Prefer judgments whose `workstream_scope` is `major` or `null` (main
-     workstreams) over those whose `workstream_scope` is `minor` (small
-     improvements), unless a `minor` judgment is unusually insightful.
-   - Prefer judgments the user decided themselves (`involvement` self), those
-     with both a reason and rejected options, and those whose `previously` is
-     null.
-   - Highlight 1 or 2 judgments per project (`highlight` true): the ones that
-     best show how the user weighs choices in that project.
-   - Suggest projects that have many judgments that set a direction.
-   - Projects of kind `work` and their judgments are suggested like the
-     others. Read them more strictly for the next rule, since they come from
-     the user's job.
-   - Leave out judgments that are mostly about a procedure, and anything that
-     reads as a company name, a customer, or an internal circumstance.
-   - A judgment with `needs_reason` true can be suggested; the user writes
-     their own reason before it can be shown. Do not write a reason for them.
-   - Do not send what `previously` marks as `dismissed` or what is already
-     `shown` or `highlighted`; the server skips them.
-3. Write one `reason` per item (1 to 200 characters), one sentence taken from
-   what the record says. Do not fill gaps with guesses.
-4. Call `publish_suggest` once with everything: up to 50 judgments and 20
-   projects. Suggestions the user has not decided on from an earlier call are
-   replaced by this call, so never split the suggestions across calls. When
-   nothing qualifies, tell the user so without calling it.
-5. Read the results, which come back in input order: `saved`, `skipped`
-   (`skip_reason`) or `invalid` (`errors`). Fix an `invalid` item and resend
-   everything again in one call, including the saved ones.
-6. Summarize to the user, in this order:
-   - What you suggested (how many judgments and projects, with a few titles).
+Work through the projects one at a time: read one project, choose, send its
+suggestions, then go on to the next. Each project's suggestions are saved by
+its own call, so nothing is lost when the conversation gets long.
+
+1. **List the projects.** Call `publish_context` with `view` set to
+   `projects`. It returns only projects: `kind`, `summary`, `shown`,
+   `candidate_count`, `needs_reason_count`, `shown_count`,
+   `highlighted_count` and `previously`.
+2. **Decide which projects to go through.** When the user named projects, take
+   only those. Otherwise take every project whose `candidate_count` or
+   `needs_reason_count` is above 0, projects that are already `shown` first.
+   Skip the others.
+3. **For each project, in turn:**
+   1. Read its candidates: call `publish_context` with `project_id`, and
+      while `next_before_id` is not null call it again with the same
+      `project_id` and `before_id` set to that value. If a call returns the
+      same `next_before_id` as the one you sent, stop reading. If a call
+      fails, wait a minute and retry with the same arguments; if it fails
+      again, go on with what you read and tell the user at the end.
+   2. Choose up to 10 judgments to suggest (see "Choosing" below), and decide
+      whether to suggest showing the project itself.
+   3. When `needs_reason_count` is above 0, read them the same way with
+      `view` set to `needs_reason`, and choose at most 3 that would be worth
+      showing once the user writes their own reason. These count toward the 10.
+   4. Write one `reason` per item (1 to 200 characters), one sentence taken
+      from what the record says. Do not fill gaps with guesses. For a
+      `needs_reason` judgment, say what makes it worth a reason; do not write
+      the reason for them.
+   5. Call `publish_suggest` once with `project_id` and everything for that
+      project. Suggestions the user has not decided on for that project are
+      replaced by this call; suggestions for other projects stay. When
+      nothing qualifies in a project, do not call it for that project.
+   6. Read the results, which come back in input order: `saved`, `skipped`
+      (`skip_reason`) or `invalid` (`errors`). Fix an `invalid` item and
+      resend everything for that project in one call, including the saved
+      ones.
+4. **Summarize to the user**, in this order:
+   - What you suggested, per project (how many judgments, with a few titles,
+     and whether you suggested showing the project).
    - What needs their check: judgments that need a reason, and what you
      suggested from projects of kind work (ask them to check that nothing
      their employer or customers would mind is shown).
    - What you did not suggest, one line per kind (already shown, turned down
-     before, local or delegated, superseded).
+     before, mostly about a procedure), and any project you could not read
+     to the end.
    - Finish with: "公開準備で採用か外すかを決め、公開ページを更新してください" (in
      the user's language).
+
+## Choosing
+
+- Prefer judgments the user decided themselves (`involvement` self), those
+  with both a reason and rejected options, those whose `outcome` shows what
+  came of it, and those whose `previously` is null.
+- Spread the suggestions over the project's workstreams rather than taking
+  many from one.
+- Highlight 1 or 2 judgments per project (`highlight` true): the ones that
+  best show how the user weighs choices in that project. A project can have
+  at most 3 highlights, counting `highlighted_count`.
+- Suggest showing a project when it has several judgments worth showing.
+- Projects of kind `work` and their judgments are suggested like the others.
+  Read them more strictly for the next rule, since they come from the user's
+  job.
+- Leave out judgments that are mostly about a procedure, and anything that
+  reads as a company name, a customer, or an internal circumstance.
+- Do not send what `previously` marks as `dismissed` or what is already
+  `shown` or `highlighted`; the server skips them.
 
 ## Rules
 
