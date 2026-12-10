@@ -1,7 +1,7 @@
 import type { ApiClient } from "../../services/api/client.js";
 import { InvalidInputError, run } from "../common.js";
 
-const VIEWS = ["candidates", "needs_reason", "projects"];
+const VIEWS = ["candidates", "needs_reason", "shown", "projects"];
 
 function positiveInteger(
   args: Record<string, unknown> | undefined,

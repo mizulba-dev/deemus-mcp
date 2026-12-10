@@ -422,10 +422,27 @@ describe("tool definitions", () => {
       "skip_reason",
       "pending_count",
       "secrets",
+      "unhighlight",
+      "already_hidden",
+      "even when the user's own reason is empty",
+      "hide to one shown now",
+      "send only hide for it",
     ]) {
-      expect(description).toContain(phrase);
+      expect(description.toLowerCase()).toContain(phrase.toLowerCase());
     }
     expect(inputSchema.required).toEqual(["judgments", "projects"]);
+    const item = (
+      inputSchema.properties as Record<
+        string,
+        { items: { properties: Record<string, { enum?: string[] }> } }
+      >
+    ).judgments.items;
+    expect(item.properties.action.enum).toEqual([
+      "show",
+      "highlight",
+      "hide",
+      "unhighlight",
+    ]);
   });
 
   it("describes the rules of the work principle editing tools", () => {
@@ -1232,6 +1249,44 @@ describe("tool to API mapping", () => {
     expect(api.requests[0].method).toBe("POST");
     expect(api.requests[0].path).toBe("/api/v1/mcp/publish/suggestions");
     expect(api.requests[0].body).toEqual({ judgments, projects: [] });
+  });
+
+  it("publish_suggest forwards action of each judgment", async () => {
+    api.respondWith(() => ({
+      body: { results: { judgments: [], projects: [] }, pending_count: 0 },
+    }));
+    const client = createApiClient(api.url, "oat_t");
+    const judgments = [
+      { id: 1, action: "hide", reason: "Superseded by a later choice." },
+      { id: 2, action: "unhighlight", reason: "Another one shows it better." },
+      { id: 3, action: "highlight", reason: "Chose X over Y." },
+    ];
+
+    const result = await byName("publish_suggest").handler(
+      { project_id: 7, judgments, projects: [] },
+      client,
+    );
+
+    expect(result.isError).toBeFalsy();
+    expect(api.requests[0].body).toEqual({
+      project_id: 7,
+      judgments,
+      projects: [],
+    });
+  });
+
+  it("publish_context accepts view shown with project_id", async () => {
+    const client = createApiClient(api.url, "oat_t");
+
+    const result = await byName("publish_context").handler(
+      { project_id: 7, view: "shown" },
+      client,
+    );
+
+    expect(result.isError).toBeFalsy();
+    expect(api.requests[0].path).toBe(
+      "/api/v1/mcp/publish/context?project_id=7&view=shown",
+    );
   });
 
   it("publish_suggest requires judgments and projects", () => {
