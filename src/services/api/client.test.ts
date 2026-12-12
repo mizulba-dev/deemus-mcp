@@ -93,6 +93,22 @@ describe("api client", () => {
     });
   });
 
+  it.each([
+    ["project_limit", "プロジェクトは 2 件までです。"],
+    [
+      "read_only",
+      "プロジェクトが 2 件を超えているため、いまは読み取りだけができます。プロジェクトを 2 件以下に整理すると、また書き込めます。",
+    ],
+  ])("keeps code and message of a 409 %s error", async (code, message) => {
+    api.respondWith(() => ({ status: 409, body: { error: message, code } }));
+    const client = createApiClient(api.url, "oat_secret");
+
+    const error = await client.post("/x", {}).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 409, code, message });
+  });
+
   it("uses http_<status> when the body has no code", async () => {
     api.respondWith(() => ({ status: 400, body: { error: "項目が不正です" } }));
     const client = createApiClient(api.url, "oat_secret");

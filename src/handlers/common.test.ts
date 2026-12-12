@@ -39,4 +39,19 @@ describe("failure", () => {
       JSON.stringify(failure(new ApiError("no", 404, "not_found"))),
     ).not.toContain("retry_at");
   });
+
+  it.each(["project_limit", "read_only"])(
+    "passes a 409 %s API error through as the tool error",
+    (code) => {
+      const result = failure(new ApiError("上限の文", 409, code));
+
+      expect(result.isError).toBe(true);
+      expect(result.structuredContent).toEqual({
+        error: { code, message: "上限の文", status: 409 },
+      });
+      expect(result.content).toEqual([
+        { type: "text", text: `[${code}] 上限の文` },
+      ]);
+    },
+  );
 });

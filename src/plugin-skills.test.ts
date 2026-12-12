@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -138,5 +138,40 @@ describe("judgment scope small-polish classification consistency", () => {
     expect(toolLocalMatch![1]).toContain("single wording change");
     expect(toolLocalMatch![1]).toContain("one-screen color tweak");
     expect(toolLocalMatch![1]).toContain("single label or badge");
+  });
+});
+
+describe("skills on project_limit and read_only", () => {
+  it.each(["record", "import"])(
+    "%s tells the user what was not recorded and does not retry or redirect",
+    (skill) => {
+      const text = read(skill).replace(/\s+/g, " ");
+      expect(text).toContain("`project_limit`");
+      expect(text).toContain("`read_only`");
+      expect(text).toContain("keeps the ones it had already saved");
+      expect(text).toContain("Tell the user in one line");
+      expect(text).toContain(
+        "Do not put the judgments into another project instead",
+      );
+      expect(text).toContain("do not send them again in this conversation");
+    },
+  );
+
+  it("record says it even when the user's own rules started the skill", () => {
+    const text = read("record").replace(/\s+/g, " ");
+    expect(text).toContain(
+      "Do this even when the user's own rules started this skill",
+    );
+    expect(text).toContain("stop silently (the failure in step 5");
+  });
+
+  it("no skill mentions plans, prices, payments or URLs for upgrading", () => {
+    const names = readdirSync(skillsRoot);
+    expect(names).toEqual(expect.arrayContaining(["record", "import"]));
+    for (const name of names) {
+      expect(read(name), name).not.toMatch(
+        /\bPro\b|upgrade|payment|billing|subscri|\bprices?\b|https?:|プラン|料金|支払い|アップグレード/i,
+      );
+    }
   });
 });

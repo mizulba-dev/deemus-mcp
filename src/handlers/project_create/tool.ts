@@ -6,7 +6,8 @@ export const projectCreateTool: ToolHandler = {
     name: "project_create",
     description:
       "Create a project. Call project_list first and create one only when no existing project matches. " +
-      "If a project with the same name already exists, it is returned unchanged with created=false.",
+      "If a project with the same name already exists, it is returned unchanged with created=false. " +
+      "Fails with project_limit when the number of projects has reached its limit, or with read_only when only reading is allowed; sending the request again does not solve either.",
     inputSchema: {
       type: "object",
       properties: {

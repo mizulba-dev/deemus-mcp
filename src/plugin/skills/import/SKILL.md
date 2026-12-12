@@ -175,6 +175,20 @@ is not connected and stop. Do not write judgments anywhere else.
    with a reworded name: a different name creates a separate workstream (the
    exact same name reuses the existing one).
 
+   If `project_create` or `judgment_add` fails with `project_limit` or
+   `read_only`, do not count the judgments of that call as recorded. A
+   `judgment_add` that stops partway keeps the ones it had already saved: call
+   `judgment_search` with the same `session_id` to see which are there (without
+   a `session_id`, say that some may have been saved). Tell the user in one line
+   which judgments were not recorded, and why: the number of projects has reached its
+   limit (`project_limit`), or only reading is allowed right now
+   (`read_only`). Do not put the judgments into another project instead, and
+   do not send them again in this conversation: sending the same request
+   again fails the same way. After `project_limit`, skip the other
+   sessions that need the same new project. After `read_only`, stop: every
+   other session would fail too. List the skipped sessions in the final
+   report.
+
    Before the next session, call `project_context` again so workstreams created
    for this session are in the list and get reused.
 

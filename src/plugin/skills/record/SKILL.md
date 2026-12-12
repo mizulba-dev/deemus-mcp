@@ -31,7 +31,7 @@ is not connected and stop. Do not write judgments anywhere else.
    you would word its title differently now: a reworded title is recorded
    again as a separate judgment. If nothing new is worth recording, stop
    without calling any tool. When the user's own rules started this skill,
-   stop silently.
+   stop silently (the failure in step 5 is the one exception).
 
 2. **Choose the project.** Reuse the project of your earlier `judgment_add`
    calls in this conversation, if any. Otherwise call `project_list` and
@@ -85,6 +85,18 @@ is not connected and stop. Do not write judgments anywhere else.
    with the workstream `id` returned for it. Never send `create_new: true` again
    with a reworded name: a different name creates a separate workstream (the
    exact same name reuses the existing one).
+
+   If `project_create` or `judgment_add` fails with `project_limit` or
+   `read_only`, do not count the judgments of that call as recorded. A
+   `judgment_add` that stops partway keeps the ones it had already saved: call
+   `judgment_search` with the same `session_id` to see which are there (without
+   a `session_id`, say that some may have been saved). Tell the user in one line
+   which judgments were not recorded, and why: the number of projects has reached its
+   limit (`project_limit`), or only reading is allowed right now
+   (`read_only`). Do this even when the user's own rules started this skill.
+   Do not put the judgments into another project instead, and do not send
+   them again in this conversation: sending the same request again fails the
+   same way.
 
 6. **Report to the user** in one or two lines: how many judgments were
    recorded, by involvement (`self`, `adopted`, `delegated`), and the ones

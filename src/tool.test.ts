@@ -196,6 +196,9 @@ const annotationCases = [
   },
 ];
 
+const BILLING_WORDS =
+  /\bPro\b|\bplans?\b|upgrade|payment|billing|subscri|\bprices?\b|https?:|プラン|料金|支払い|アップグレード/i;
+
 describe("tool definitions", () => {
   it("registers exactly the twenty-nine tools in order", () => {
     expect(tools.map((t) => t.definition.name)).toEqual([
@@ -716,6 +719,24 @@ describe("validateArgs", () => {
     for (const tool of tools) {
       expect(JSON.stringify(tool.definition)).not.toMatch(/public/i);
     }
+  });
+
+  it("does not mention plans, prices, payments or URLs in any tool definition", () => {
+    for (const tool of tools) {
+      expect(JSON.stringify(tool.definition)).not.toMatch(BILLING_WORDS);
+    }
+  });
+
+  it("describes the failures of project_create and judgment_add", () => {
+    const create = byName("project_create").definition.description;
+    expect(create).toContain("project_limit");
+    expect(create).toContain("read_only");
+    expect(create).toContain("sending the request again does not solve either");
+    const add = byName("judgment_add").definition.description;
+    expect(add).toContain("fails with read_only");
+    expect(byName("project_delete").definition.description).not.toMatch(
+      /project_limit|read_only/,
+    );
   });
 
   it("does not mention the old name feature in any tool definition", () => {
