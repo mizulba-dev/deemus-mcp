@@ -10,7 +10,7 @@ export const publishPageGetTool: ToolHandler = {
       "Returns shown (false when the page is not up; url, updated_at and page are then null), url, updated_at, " +
       "pending_changes (true when the user's current marks or details differ from the page; the page changes only when the user updates it in Deemus), " +
       "changed_parts (each {part: judgments, profile, principles, skills or projects; names}), and page: " +
-      "profile (display_name, experience_years, headline, bio), principles (title, body, area, judgments, hidden_count), " +
+      "profile (display_name, experience_years, headline, bio, avatar_url when available), principles (title, body, area, judgments, hidden_count), " +
       "projects (key, name, kind, summary, role, scale, start_period, end_period, workstreams with name, summary and judgments: " +
       "key, title, involvement, detail, outcome, decided_on, highlighted, skills, revised, revised_by, revises) " +
       "and skills (key, name, kind, years, project_count, judgment_count, project_keys). " +
