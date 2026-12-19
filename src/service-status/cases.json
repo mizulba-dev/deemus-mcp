@@ -1,0 +1,787 @@
+[
+  {
+    "name": "通常",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "任意の項目が null",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"upcoming\":null,\"notice\":null}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "知らないキー",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null,\"extra\":true},\"extra\":1}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "停止中で終了予定なし",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":true,\"ends_at\":null},\"upcoming\":{\"notice_from\":\"2030-01-01T00:00:00Z\",\"starts_at\":\"2030-01-02T00:00:00Z\",\"ends_at\":\"2030-01-03T00:00:00Z\"},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": true,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "停止中で終了予定前",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":true,\"ends_at\":\"2030-01-03T00:00:00Z\"},\"upcoming\":{\"notice_from\":\"2030-01-01T00:00:00Z\",\"starts_at\":\"2030-01-02T00:00:00Z\",\"ends_at\":\"2030-01-03T00:00:00Z\"},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": true,
+      "overdue": false,
+      "ends_at": "2030-01-03T00:00:00Z",
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "終了予定ちょうど",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":true,\"ends_at\":\"2030-01-02T00:00:00Z\"},\"upcoming\":{\"notice_from\":\"2030-01-01T00:00:00Z\",\"starts_at\":\"2030-01-02T00:00:00Z\",\"ends_at\":\"2030-01-03T00:00:00Z\"},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": true,
+      "overdue": true,
+      "ends_at": "2030-01-02T00:00:00Z",
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "終了予定を超過",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":true,\"ends_at\":\"2030-01-01T00:00:00Z\"},\"upcoming\":{\"notice_from\":\"2030-01-01T00:00:00Z\",\"starts_at\":\"2030-01-02T00:00:00Z\",\"ends_at\":\"2030-01-03T00:00:00Z\"},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": true,
+      "overdue": true,
+      "ends_at": "2030-01-01T00:00:00Z",
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "告知と通知の開始前",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"upcoming\":{\"notice_from\":\"2030-01-01T00:00:00Z\",\"starts_at\":\"2030-01-02T00:00:00Z\",\"ends_at\":\"2030-01-03T00:00:00Z\"},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"}}}",
+    "now": "2029-12-31T23:59:59Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "告知と通知の開始ちょうど",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"upcoming\":{\"notice_from\":\"2030-01-01T00:00:00Z\",\"starts_at\":\"2030-01-02T00:00:00Z\",\"ends_at\":\"2030-01-03T00:00:00Z\"},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"}}}",
+    "now": "2030-01-01T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": {
+        "notice_from": "2030-01-01T00:00:00Z",
+        "starts_at": "2030-01-02T00:00:00Z",
+        "ends_at": "2030-01-03T00:00:00Z"
+      },
+      "notice": {
+        "id": "example-1",
+        "from": "2030-01-01T00:00:00Z",
+        "until": "2030-01-03T00:00:00Z",
+        "text": {
+          "ja": "例",
+          "en": "Example"
+        }
+      }
+    }
+  },
+  {
+    "name": "予告した作業開始ちょうど",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"upcoming\":{\"notice_from\":\"2030-01-01T00:00:00Z\",\"starts_at\":\"2030-01-02T00:00:00Z\",\"ends_at\":\"2030-01-03T00:00:00Z\"},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": {
+        "notice_from": "2030-01-01T00:00:00Z",
+        "starts_at": "2030-01-02T00:00:00Z",
+        "ends_at": "2030-01-03T00:00:00Z"
+      },
+      "notice": {
+        "id": "example-1",
+        "from": "2030-01-01T00:00:00Z",
+        "until": "2030-01-03T00:00:00Z",
+        "text": {
+          "ja": "例",
+          "en": "Example"
+        }
+      }
+    }
+  },
+  {
+    "name": "告知と通知の終了ちょうど",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"upcoming\":{\"notice_from\":\"2030-01-01T00:00:00Z\",\"starts_at\":\"2030-01-02T00:00:00Z\",\"ends_at\":\"2030-01-03T00:00:00Z\"},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"}}}",
+    "now": "2030-01-03T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "予告開始と作業開始が同時",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"upcoming\":{\"notice_from\":\"2030-01-02T09:00:00+09:00\",\"starts_at\":\"2030-01-02T00:00:00Z\",\"ends_at\":\"2030-01-03T00:00:00Z\"}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": {
+        "notice_from": "2030-01-02T09:00:00+09:00",
+        "starts_at": "2030-01-02T00:00:00Z",
+        "ends_at": "2030-01-03T00:00:00Z"
+      },
+      "notice": null
+    }
+  },
+  {
+    "name": "リンクあり",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"https://example.org/info\",\"label\":{\"ja\":\"例\",\"en\":\"Example\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": {
+        "id": "example-1",
+        "from": "2030-01-01T00:00:00Z",
+        "until": "2030-01-03T00:00:00Z",
+        "text": {
+          "ja": "例",
+          "en": "Example"
+        },
+        "link": {
+          "url": "https://example.org/info",
+          "label": {
+            "ja": "例",
+            "en": "Example"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "不正なパーセント符号化を含むパス",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"https://example.org/%zz\",\"label\":{\"ja\":\"例\",\"en\":\"Example\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "末尾がパーセントのパス",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"https://example.org/100%\",\"label\":{\"ja\":\"例\",\"en\":\"Example\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "末尾がパーセントのフラグメント",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"https://example.org/#50%\",\"label\":{\"ja\":\"例\",\"en\":\"Example\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "不完全なクエリのパーセント符号化",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"https://example.org/?v=%a\",\"label\":{\"ja\":\"例\",\"en\":\"Example\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "リンクに制御文字",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"https://example.org/a\\u0001b\",\"label\":{\"ja\":\"例\",\"en\":\"Example\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "リンクにDEL",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"https://example.org/ab\",\"label\":{\"ja\":\"例\",\"en\":\"Example\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "リンクにC1制御文字",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"https://example.org/ab\",\"label\":{\"ja\":\"例\",\"en\":\"Example\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "リンクに空白",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"https://example.org/a﻿b\",\"label\":{\"ja\":\"例\",\"en\":\"Example\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "正しいパーセント符号化",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"https://example.org/%E4%BE%8B/100%25?a=%2f#50%25\",\"label\":{\"ja\":\"例\",\"en\":\"Example\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": {
+        "id": "example-1",
+        "from": "2030-01-01T00:00:00Z",
+        "until": "2030-01-03T00:00:00Z",
+        "text": {
+          "ja": "例",
+          "en": "Example"
+        },
+        "link": {
+          "url": "https://example.org/%E4%BE%8B/100%25?a=%2f#50%25",
+          "label": {
+            "ja": "例",
+            "en": "Example"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "リンク500文字",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"https://example.org/ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ\",\"label\":{\"ja\":\"例\",\"en\":\"Example\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": {
+        "id": "example-1",
+        "from": "2030-01-01T00:00:00Z",
+        "until": "2030-01-03T00:00:00Z",
+        "text": {
+          "ja": "例",
+          "en": "Example"
+        },
+        "link": {
+          "url": "https://example.org/ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ",
+          "label": {
+            "ja": "例",
+            "en": "Example"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "リンク501文字",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"https://example.org/あああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ\",\"label\":{\"ja\":\"例\",\"en\":\"Example\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "告知と通知に含まれる未知のキーを無視",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\",\"extra\":{\"ignored\":true}},\"link\":{\"url\":\"https://example.org/info\",\"label\":{\"ja\":\"例\",\"en\":\"Example\",\"extra\":{\"ignored\":true}},\"extra\":{\"ignored\":true}},\"extra\":{\"ignored\":true}},\"upcoming\":{\"notice_from\":\"2030-01-01T00:00:00Z\",\"starts_at\":\"2030-01-02T00:00:00Z\",\"ends_at\":\"2030-01-03T00:00:00Z\",\"extra\":{\"ignored\":true}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": {
+        "notice_from": "2030-01-01T00:00:00Z",
+        "starts_at": "2030-01-02T00:00:00Z",
+        "ends_at": "2030-01-03T00:00:00Z"
+      },
+      "notice": {
+        "id": "example-1",
+        "from": "2030-01-01T00:00:00Z",
+        "until": "2030-01-03T00:00:00Z",
+        "text": {
+          "ja": "例",
+          "en": "Example"
+        },
+        "link": {
+          "url": "https://example.org/info",
+          "label": {
+            "ja": "例",
+            "en": "Example"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "リンクが null",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":null}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": {
+        "id": "example-1",
+        "from": "2030-01-01T00:00:00Z",
+        "until": "2030-01-03T00:00:00Z",
+        "text": {
+          "ja": "例",
+          "en": "Example"
+        },
+        "link": null
+      }
+    }
+  },
+  {
+    "name": "絵文字120文字",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋\",\"en\":\"Example\"}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": {
+        "id": "example-1",
+        "from": "2030-01-01T00:00:00Z",
+        "until": "2030-01-03T00:00:00Z",
+        "text": {
+          "ja": "🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋🍋",
+          "en": "Example"
+        }
+      }
+    }
+  },
+  {
+    "name": "壊れたJSON",
+    "raw": "{",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "配列",
+    "raw": "[]",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "version 2",
+    "raw": "{\"version\":2,\"maintenance\":{\"stopped\":false,\"ends_at\":null}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "version が文字列",
+    "raw": "{\"version\":\"1\",\"maintenance\":{\"stopped\":false,\"ends_at\":null}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "停止の指定が無い",
+    "raw": "{\"version\":1}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "停止の指定が文字列",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":\"true\",\"ends_at\":null}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "終了予定のキーが無い",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":true}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "小数秒",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":true,\"ends_at\":\"2030-01-03T00:00:00.000Z\"}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "実在しない日付",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":true,\"ends_at\":\"2030-02-29T00:00:00Z\"}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "不正な時差",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":true,\"ends_at\":\"2030-01-03T00:00:00+24:00\"}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "予告が開始より後",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"upcoming\":{\"notice_from\":\"2030-01-01T00:00:00Z\",\"starts_at\":\"2030-01-01T01:00:00+02:00\",\"ends_at\":\"2030-01-03T00:00:00Z\"}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "作業時間がゼロ",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"upcoming\":{\"notice_from\":\"2030-01-01T00:00:00Z\",\"starts_at\":\"2030-01-02T00:00:00Z\",\"ends_at\":\"2030-01-02T00:00:00Z\"}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "通知期間がゼロ",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-01T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "不正なID",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"ABC\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "ラベル31文字",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"https://example.org/info\",\"label\":{\"ja\":\"例\",\"en\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "http のリンク",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"http://example.org/\",\"label\":{\"ja\":\"例\",\"en\":\"Example\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "認証情報付きリンク",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"例\",\"en\":\"Example\"},\"link\":{\"url\":\"https://name@example.org/\",\"label\":{\"ja\":\"例\",\"en\":\"Example\"}}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "121文字",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"あああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ\",\"en\":\"Example\"}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "空の本文",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"\",\"en\":\"Example\"}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "制御文字",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"a\\nb\",\"en\":\"Example\"}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "C1制御文字",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"ab\",\"en\":\"Example\"}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "行区切り",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"a b\",\"en\":\"Example\"}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "段落区切り",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null},\"notice\":{\"id\":\"example-1\",\"from\":\"2030-01-01T00:00:00Z\",\"until\":\"2030-01-03T00:00:00Z\",\"text\":{\"ja\":\"a b\",\"en\":\"Example\"}}}",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "8192バイト",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null}}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": true,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "8193バイト",
+    "raw": "{\"version\":1,\"maintenance\":{\"stopped\":false,\"ends_at\":null}}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     ",
+    "now": "2030-01-02T00:00:00Z",
+    "expected": {
+      "valid": false,
+      "stopped": false,
+      "overdue": false,
+      "ends_at": null,
+      "upcoming": null,
+      "notice": null
+    }
+  }
+]
