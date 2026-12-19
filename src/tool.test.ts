@@ -1,3 +1,7 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { createMcpServer } from "./server.js";
+import { normalStatus, type ServiceStatus } from "./service-status/parse.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApiClient } from "./services/api/index.js";
 import { getRegisteredTools, validateArgs } from "./tool.js";
@@ -268,6 +272,7 @@ describe("tool definitions", () => {
       "never the AI's",
       "send only judgments made since the last call",
       "work_principles_hint",
+      "maintenance_notice",
     ]) {
       expect(description).toContain(phrase);
     }
@@ -1616,5 +1621,176 @@ describe("tool to API mapping", () => {
     expect(result.content[0].text).toBe(
       "[invalid_request] judgments must have 1 to 20 items",
     );
+  });
+});
+
+describe("maintenance tool responses", () => {
+  const active: ServiceStatus = {
+    ...normalStatus,
+    upcoming: {
+      notice_from: "2000-01-01T00:00:00Z",
+      starts_at: "2099-12-20T13:00:00Z",
+      ends_at: "2099-12-20T14:00:00Z",
+    },
+    notice: {
+      id: "example",
+      from: "2000-01-01T00:00:00Z",
+      until: "2099-12-20T14:00:00Z",
+      text: { ja: "NOTICE_MARKER", en: "NOTICE_MARKER" },
+      link: {
+        url: "https://notice.example.test/",
+        label: { ja: "NOTICE_MARKER", en: "NOTICE_MARKER" },
+      },
+    },
+  };
+  const stopped: ServiceStatus = {
+    ...active,
+    maintenance: { stopped: true, ends_at: "2001-12-20T14:00:00Z" },
+  };
+  const add = {
+    name: "judgment_add",
+    arguments: { project_id: 1, ...judgmentsBody },
+  };
+  const args: Record<string, Record<string, unknown>> = {
+    project_list: {},
+    project_create: { name: "Example" },
+    project_context: { project_id: 1 },
+    project_update: { project_id: 1, summary: "Example" },
+    project_merge: { project_id: 1, into_project_id: 2 },
+    project_delete: { project_id: 1 },
+    workstream_update: { workstream_id: 1, summary: "Example" },
+    workstream_merge: { workstream_id: 1, into_workstream_id: 2 },
+    workstream_scope_set: { items: [{ workstream_id: 1, scope: "major" }] },
+    judgment_add: add.arguments,
+    judgment_search: { project_id: 1 },
+    judgment_get: { judgment_id: 1 },
+    judgment_update: { judgment_id: 1, title: "Example" },
+    judgment_discard: { judgment_id: 1 },
+    judgment_scope_list: { project_id: 1 },
+    judgment_scope_set: { items: [{ judgment_id: 1, scope: "local" }] },
+    skill_list: {},
+    skill_add: { kind: "tech", name: "Example" },
+    skill_update: { skill_id: 1, hidden: true },
+    skill_merge: { skill_id: 1, into_skill_id: 2 },
+    skill_suggestion_discard: { name: "Example" },
+    work_principles_context: {},
+    work_principles_propose: { candidates: [] },
+    work_principles_update: { principle_id: 1, title: "Example" },
+    work_principles_adopt: { principle_id: 1 },
+    work_principles_discard: { principle_id: 1 },
+    publish_context: {},
+    publish_suggest: { judgments: [], projects: [] },
+    publish_page_get: {},
+  };
+  let api: MockApi;
+  let client: Client;
+
+  beforeEach(async () => {
+    api = await startMockApi();
+    client = new Client({ name: "test", version: "0" });
+  });
+  afterEach(async () => {
+    await client.close();
+    await api.close();
+  });
+
+  async function connect(status: ServiceStatus) {
+    const server = createMcpServer({
+      apiUrl: api.url,
+      accessToken: "oat_test",
+      status,
+    });
+    const [local, remote] = InMemoryTransport.createLinkedPair();
+    await server.connect(remote);
+    await client.connect(local);
+  }
+
+  it("stops before argument validation and tool lookup", async () => {
+    await connect(stopped);
+    for (const name of ["judgment_add", "missing"]) {
+      const result = await client.callTool({ name, arguments: {} });
+      expect(result.isError).toBe(true);
+      expect(result.structuredContent).toEqual({
+        error: {
+          code: "maintenance",
+          status: 503,
+          message:
+            "現在メンテナンス中です。終了予定（12月20日 23:00 日本時間）より時間がかかっています。この操作は実行されていません。",
+        },
+      });
+      expect(JSON.stringify(result)).not.toContain("NOTICE_MARKER");
+    }
+    expect(api.requests).toHaveLength(0);
+  });
+
+  it("uses only fixed text and Tokyo time for an upcoming stop", async () => {
+    await connect(active);
+    const result = await client.callTool(add);
+    expect(JSON.stringify(result)).not.toContain("NOTICE_MARKER");
+    expect(JSON.stringify(result)).not.toContain("notice.example.test");
+    const expected = {
+      ok: true,
+      maintenance_notice:
+        "予告: 12月20日 22:00〜23:00（日本時間）にメンテナンスがあり、その間は記録できません。",
+    };
+    expect(result.structuredContent).toEqual(expected);
+    expect(result.content).toEqual([
+      { type: "text", text: JSON.stringify(expected) },
+    ]);
+  });
+
+  it("keeps a successful response unchanged without an upcoming stop", async () => {
+    await connect({ ...active, upcoming: null });
+    const result = await client.callTool(add);
+    expect(result.structuredContent).toEqual({ ok: true });
+    expect(result.content).toEqual([{ type: "text", text: '{"ok":true}' }]);
+  });
+
+  it("announces only on judgment_add across all tools", async () => {
+    await connect(active);
+    for (const {
+      definition: { name },
+    } of tools) {
+      expect(args, name).toHaveProperty(name);
+      const result = await client.callTool({ name, arguments: args[name] });
+      expect(result.isError, name).toBeFalsy();
+      if (name === "judgment_add")
+        expect(result.structuredContent).toHaveProperty("maintenance_notice");
+      else
+        expect(JSON.stringify(result), name).not.toContain(
+          "maintenance_notice",
+        );
+    }
+    expect(api.requests).toHaveLength(tools.length);
+  });
+
+  it("omits announcements on failure", async () => {
+    await connect(active);
+    api.respondWith(() => ({
+      status: 400,
+      body: { code: "invalid_request", error: "invalid" },
+    }));
+    const result = await client.callTool(add);
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result)).not.toContain("maintenance_notice");
+    expect(result.structuredContent).toMatchObject({
+      error: { code: "invalid_request" },
+    });
+  });
+
+  it("omits announcements on every stopped tool", async () => {
+    await connect(stopped);
+    for (const {
+      definition: { name },
+    } of tools) {
+      const result = await client.callTool({ name, arguments: args[name] });
+      expect(result.isError, name).toBe(true);
+      expect(JSON.stringify(result), name).not.toContain("maintenance_notice");
+      expect(JSON.stringify(result), name).not.toContain("NOTICE_MARKER");
+      expect(result.structuredContent, name).toMatchObject({
+        error: { code: "maintenance", status: 503 },
+      });
+    }
+    expect(api.requests).toHaveLength(0);
   });
 });

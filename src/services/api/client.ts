@@ -19,6 +19,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isMaintenance(error?: { status?: number; code?: string }) {
+  return error?.status === 503 && error.code === "maintenance";
+}
+
 function requireHttps(url: string): void {
   const parsed = new URL(url);
   if (

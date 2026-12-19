@@ -1,7 +1,9 @@
+import { once } from "node:events";
+import { request } from "node:http";
 import { type AddressInfo } from "node:net";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Server as HttpServer } from "node:http";
 import { startHttpMcpServer } from "./http.js";
 import { startMockApi, type MockApi } from "./testing/mock-api.js";
@@ -69,6 +71,7 @@ describe("HTTP MCP server", () => {
     api = await startMockApi();
     server = await startHttpMcpServer({
       apiUrl: api.url,
+      serviceStatusUrl: "",
       host: "127.0.0.1",
       port: 0,
     });
@@ -90,7 +93,10 @@ describe("HTTP MCP server", () => {
     const response = await fetch(`${base}/healthz`);
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ ok: true });
+    await expect(response.json()).resolves.toEqual({
+      ok: true,
+      maintenance: false,
+    });
   });
 
   it("returns 404 for unknown paths", async () => {
@@ -760,5 +766,203 @@ describe("HTTP MCP server", () => {
       detail: { situation: "New situation" },
       evidence: [],
     });
+  });
+});
+
+describe("maintenance over HTTP", () => {
+  const stopped = { version: 1, maintenance: { stopped: true, ends_at: null } };
+  const message =
+    "現在メンテナンス中です。この操作は実行されていません。終了後にもう一度実行してください。";
+  const headers = { ...postHeaders, authorization: "Bearer oat_unverified" };
+  const call = JSON.stringify({
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: { name: "project_list", arguments: {} },
+  });
+
+  let api: MockApi;
+  let origin: MockApi;
+  let server: HttpServer;
+  let base: string;
+
+  beforeEach(async () => {
+    api = await startMockApi();
+    origin = await startMockApi();
+    origin.respondWith(() => ({ body: stopped }));
+  });
+
+  async function start() {
+    server = await startHttpMcpServer({
+      apiUrl: api.url,
+      serviceStatusUrl: origin.url,
+      host: "127.0.0.1",
+      port: 0,
+    });
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  }
+
+  afterEach(async () => {
+    server?.closeAllConnections();
+    if (server?.listening)
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    vi.useRealTimers();
+    await origin.close();
+    await api.close();
+  });
+
+  it("returns 503 without an OAuth challenge during a stop", async () => {
+    await start();
+    const response = await fetch(`${base}/mcp`, {
+      method: "POST",
+      headers: postHeaders,
+      body: initializeBody,
+    });
+    expect(response.status).toBe(503);
+    expect(response.headers.has("www-authenticate")).toBe(false);
+    expect(response.headers.get("retry-after")).toBe("300");
+    expect(await response.json()).toEqual({
+      jsonrpc: "2.0",
+      id: null,
+      error: { code: -32000, message },
+    });
+    expect(api.requests).toHaveLength(0);
+  });
+
+  it("checks the route and origin before maintenance and serves metadata and health", async () => {
+    await start();
+    expect((await fetch(`${base}/bad`)).status).toBe(404);
+    expect((await fetch(`${base}/mcp`)).status).toBe(405);
+    expect(
+      (
+        await fetch(`${base}/mcp`, {
+          method: "POST",
+          headers: { origin: "https://other.example.test" },
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (await fetch(`${base}/.well-known/oauth-protected-resource`)).status,
+    ).toBe(200);
+    const health = await fetch(`${base}/healthz`);
+    expect(health.status).toBe(200);
+    expect(await health.json()).toEqual({ ok: true, maintenance: true });
+    expect(api.requests).toHaveLength(0);
+  });
+
+  it("skips the session and all tool requests during a stop", async () => {
+    await start();
+    for (const body of [
+      initializeBody,
+      JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      call,
+    ]) {
+      const response = await fetch(`${base}/mcp`, {
+        method: "POST",
+        headers,
+        body,
+      });
+      expect(response.status).toBe(200);
+      const { result } = await response.json();
+      if (body === initializeBody)
+        expect(result.serverInfo.name).toBe("deemus-mcp");
+      else if (body === call)
+        expect(result).toMatchObject({
+          isError: true,
+          structuredContent: {
+            error: { code: "maintenance", status: 503, message },
+          },
+        });
+      else expect(result.tools.length).toBeGreaterThan(0);
+    }
+    expect(api.requests).toHaveLength(0);
+    expect(origin.requests).toHaveLength(1);
+  });
+
+  it("keeps an unverified call stopped while a poll resumes service", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    await start();
+    const received = once(server, "request");
+    const req = request(`${base}/mcp`, { method: "POST", headers });
+    const reply = once(req, "response");
+    req.write(call.slice(0, 1));
+    await received;
+    origin.respondWith(() => ({ status: 404 }));
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect
+      .poll(
+        async () => (await (await fetch(`${base}/healthz`)).json()).maintenance,
+      )
+      .toBe(false);
+    req.end(call.slice(1));
+    const [response] = await reply;
+    let raw = "";
+    for await (const chunk of response) raw += chunk;
+    expect(JSON.parse(raw).result.structuredContent.error.code).toBe(
+      "maintenance",
+    );
+    expect(api.requests).toHaveLength(0);
+    expect(
+      (await fetch(`${base}/mcp`, { method: "POST", body: call })).status,
+    ).toBe(401);
+  });
+
+  it.each(["session", "tool"])(
+    "refreshes on a maintenance response from the %s",
+    async (stage) => {
+      origin.respondWith(() => ({ status: 404 }));
+      await start();
+      origin.respondWith(() => ({
+        body: {
+          version: 1,
+          maintenance: { stopped: true, ends_at: "2099-12-20T14:00:00Z" },
+        },
+      }));
+      api.respondWith((req) =>
+        stage === "tool" && req.path.endsWith("/session")
+          ? undefined
+          : { status: 503, body: { code: "maintenance", error: "API_MARKER" } },
+      );
+      const response = await fetch(`${base}/mcp`, {
+        method: "POST",
+        headers,
+        body: call,
+      });
+      expect(response.status).toBe(200);
+      expect(response.headers.has("www-authenticate")).toBe(false);
+      const { result } = await response.json();
+      expect(result.structuredContent.error).toEqual({
+        code: "maintenance",
+        status: 503,
+        message:
+          "現在メンテナンス中です（終了予定: 12月20日 23:00 日本時間）。この操作は実行されていません。終了後にもう一度実行してください。",
+      });
+      expect(JSON.stringify(result)).not.toContain("API_MARKER");
+      expect(api.requests.map((r) => r.path)).toEqual(
+        stage === "session"
+          ? ["/api/v1/mcp/session"]
+          : ["/api/v1/mcp/session", "/api/v1/mcp/projects"],
+      );
+      expect(origin.requests).toHaveLength(2);
+    },
+  );
+
+  it("blocks the tool even if the status still looks normal after the session reports maintenance", async () => {
+    origin.respondWith(() => ({ status: 404 }));
+    await start();
+    api.respondWith(() => ({ status: 503, body: { code: "maintenance" } }));
+    const response = await fetch(`${base}/mcp`, {
+      method: "POST",
+      headers,
+      body: call,
+    });
+    expect(response.status).toBe(200);
+    expect((await response.json()).result.structuredContent.error).toEqual({
+      code: "maintenance",
+      status: 503,
+      message,
+    });
+    expect(api.requests.map((r) => r.path)).toEqual(["/api/v1/mcp/session"]);
+    expect(origin.requests).toHaveLength(2);
   });
 });

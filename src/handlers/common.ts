@@ -1,3 +1,5 @@
+import { maintenanceMessage } from "../service-status/messages.js";
+import type { ServiceStatus } from "../service-status/parse.js";
 import { ApiError } from "../services/api/client.js";
 import type { ToolResult } from "../schemas/tool.js";
 
@@ -12,6 +14,10 @@ export function ok(data: unknown): ToolResult {
     structuredContent,
     content: [{ type: "text", text: JSON.stringify(data) }],
   };
+}
+
+export function maintenanceFailure(status: ServiceStatus): ToolResult {
+  return failure(new ApiError(maintenanceMessage(status), 503, "maintenance"));
 }
 
 export function failure(error: unknown): ToolResult {

@@ -5,7 +5,10 @@ import {
   ListToolsRequestSchema,
   McpError,
 } from "@modelcontextprotocol/sdk/types.js";
-import { createApiClient } from "./services/api/index.js";
+import type { MCPServerOptions } from "./server.js";
+import { normalStatus } from "./service-status/parse.js";
+import { maintenanceNotice } from "./service-status/messages.js";
+import { createApiClient, isMaintenance } from "./services/api/index.js";
 import {
   skillAddTool,
   skillListTool,
@@ -37,7 +40,12 @@ import {
   publishSuggestTool,
   publishPageGetTool,
 } from "./handlers/index.js";
-import { InvalidInputError, failure } from "./handlers/common.js";
+import {
+  InvalidInputError,
+  failure,
+  maintenanceFailure,
+  ok,
+} from "./handlers/common.js";
 import type { ToolDefinition, ToolHandler } from "./schemas/tool.js";
 
 const READ_ONLY_TOOLS = new Set([
@@ -216,8 +224,12 @@ export function validateArgs(
 export function setupTool(
   server: Server,
   apiUrl: string,
-  accessToken?: string,
-  onUnauthorized?: () => void,
+  {
+    accessToken,
+    onUnauthorized,
+    status = normalStatus,
+    refreshMaintenance,
+  }: MCPServerOptions,
 ): void {
   const apiClient = createApiClient(apiUrl, accessToken);
   const tools = getRegisteredTools();
@@ -227,6 +239,8 @@ export function setupTool(
   }));
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    if (status.maintenance.stopped) return maintenanceFailure(status);
+
     const tool = tools.find((t) => t.definition.name === request.params.name);
 
     if (!tool) {
@@ -240,9 +254,18 @@ export function setupTool(
     if (invalid) return failure(new InvalidInputError(invalid));
 
     const result = await tool.handler(request.params.arguments, apiClient);
-    const error = result.structuredContent?.error as
-      { status?: number } | undefined;
-    if (result.isError && error?.status === 401) onUnauthorized?.();
+    if (result.isError) {
+      const error = result.structuredContent?.error as
+        { status?: number; code?: string } | undefined;
+      if (error?.status === 401) onUnauthorized?.();
+      if (isMaintenance(error) && refreshMaintenance) {
+        return maintenanceFailure(await refreshMaintenance());
+      }
+    } else if (tool.definition.name === "judgment_add") {
+      const notice = maintenanceNotice(status);
+      if (notice)
+        return ok({ ...result.structuredContent, maintenance_notice: notice });
+    }
     return result;
   });
 }

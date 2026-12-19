@@ -9,6 +9,7 @@ export interface RecordedRequest {
 }
 
 export interface MockApiResponse {
+  delayMs?: number;
   status?: number;
   body?: unknown;
   headers?: Record<string, string>;
@@ -45,7 +46,14 @@ export async function startMockApi(): Promise<MockApi> {
         "content-type": "application/json",
         ...response.headers,
       });
-      res.end(JSON.stringify(response.body ?? {}));
+      const finish = () => res.end(JSON.stringify(response.body ?? {}));
+      if (response.delayMs) {
+        res.flushHeaders();
+        const timer = setTimeout(finish, response.delayMs);
+        res.once("close", () => clearTimeout(timer));
+      } else {
+        finish();
+      }
     });
   });
 

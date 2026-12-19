@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import type { ServiceStatus } from "./service-status/parse.js";
 import { setupTool } from "./tool.js";
 
 const require = createRequire(import.meta.url);
@@ -7,6 +8,8 @@ const packageJson = require("../package.json") as { version: string };
 
 export interface MCPServerOptions {
   apiUrl?: string;
+  status?: ServiceStatus;
+  refreshMaintenance?: () => Promise<ServiceStatus>;
   accessToken?: string;
   onUnauthorized?: () => void;
 }
@@ -29,7 +32,7 @@ export function createMcpServer(options: MCPServerOptions = {}): Server {
     },
   );
 
-  setupTool(server, apiUrl, options.accessToken, options.onUnauthorized);
+  setupTool(server, apiUrl, options);
 
   return server;
 }

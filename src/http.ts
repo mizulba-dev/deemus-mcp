@@ -8,14 +8,18 @@ import {
 } from "node:http";
 import { fileURLToPath } from "node:url";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { ApiError, createApiClient } from "./services/api/index.js";
+import { maintenanceMessage } from "./service-status/messages.js";
+import { StatusSource } from "./service-status/source.js";
 import {
-  DEFAULT_API_URL,
-  createMcpServer,
-  type MCPServerOptions,
-} from "./server.js";
+  ApiError,
+  createApiClient,
+  isMaintenance,
+} from "./services/api/index.js";
+import { DEFAULT_API_URL, createMcpServer } from "./server.js";
 
-export interface HttpMcpServerOptions extends MCPServerOptions {
+export interface HttpMcpServerOptions {
+  apiUrl?: string;
+  serviceStatusUrl?: string;
   allowedOrigins?: string[];
   endpoint?: string;
   host?: string;
@@ -40,6 +44,11 @@ export async function startHttpMcpServer(
   const configuredAllowedOrigins =
     options.allowedOrigins ??
     parseAllowedOrigins(process.env.MCP_ALLOWED_ORIGINS);
+
+  const source = new StatusSource(
+    options.serviceStatusUrl ?? process.env.SERVICE_STATUS_URL,
+  );
+  await source.start();
 
   const httpServer = createServer(async (req, res) => {
     try {
@@ -66,7 +75,10 @@ export async function startHttpMcpServer(
     const publicOrigin = getPublicOrigin(req, requestUrl);
 
     if (requestUrl.pathname === "/healthz") {
-      sendJson(res, 200, { ok: true });
+      sendJson(res, 200, {
+        ok: true,
+        maintenance: source.snapshot().maintenance.stopped,
+      });
       return;
     }
 
@@ -110,13 +122,32 @@ export async function startHttpMcpServer(
       return;
     }
 
+    // セッションを確認しなかった要求は、本文の受信中に再開しても実行しない。
+    let status = source.snapshot();
     const accessToken = extractBearerToken(req.headers.authorization);
     if (!accessToken) {
+      if (status.maintenance.stopped) {
+        const end = status.maintenance.ends_at;
+        const remaining = end
+          ? Math.ceil((Date.parse(end) - Date.now()) / 1000)
+          : 0;
+        res.setHeader(
+          "retry-after",
+          remaining > 0 ? Math.min(3600, Math.max(60, remaining)) : 300,
+        );
+        sendJsonRpcError(res, 503, -32000, maintenanceMessage(status));
+        return;
+      }
       sendOAuthChallenge(res, getProtectedResourceMetadataUrl(publicOrigin));
       return;
     }
 
-    const sessionState = await checkSession(apiUrl, accessToken);
+    const sessionState = status.maintenance.stopped
+      ? "stopped"
+      : await checkSession(apiUrl, accessToken);
+    if (sessionState === "maintenance") {
+      status = await source.maintenanceFromApi();
+    }
     if (sessionState === "invalid") {
       sendOAuthChallenge(
         res,
@@ -174,7 +205,8 @@ export async function startHttpMcpServer(
       return writeHead(401, ...rest);
     }) as typeof res.writeHead;
     const server = createMcpServer({
-      ...options,
+      status,
+      refreshMaintenance: () => source.maintenanceFromApi(),
       apiUrl,
       accessToken,
       onUnauthorized: () => {
@@ -209,6 +241,8 @@ export async function startHttpMcpServer(
     });
   });
 
+  const timer = source.poll();
+  httpServer.once("close", () => clearInterval(timer));
   return httpServer;
 }
 
@@ -317,12 +351,13 @@ function extractBearerToken(authorizationHeader?: string): string | undefined {
 async function checkSession(
   apiUrl: string,
   accessToken: string,
-): Promise<"valid" | "invalid" | "unavailable"> {
+): Promise<"valid" | "invalid" | "unavailable" | "maintenance"> {
   try {
     await createApiClient(apiUrl, accessToken).get("/api/v1/mcp/session");
     return "valid";
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return "invalid";
+    if (error instanceof ApiError && isMaintenance(error)) return "maintenance";
     console.error("MCP session check failed:", error);
     return "unavailable";
   }
