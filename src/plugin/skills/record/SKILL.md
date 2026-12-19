@@ -6,7 +6,7 @@ description: Record the judgments the user made in the current conversation into
 # Deemus Record
 
 Look back over the current conversation, pick out the judgments the user made
-while building with AI, and record them in Deemus.
+while working with AI, and record them in Deemus.
 
 Reply to the user in the user's language, and write every recorded judgment
 (titles, situations, decisions, workstream names and summaries) in the user's

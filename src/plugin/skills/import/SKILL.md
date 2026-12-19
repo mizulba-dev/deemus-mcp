@@ -6,7 +6,7 @@ description: Import the judgments a user made in past Claude Code or Codex sessi
 # Deemus Import
 
 Read past Claude Code or Codex session records on this machine, pick out the judgments
-the user made while building with AI, and record them in Deemus.
+the user made while working with AI, and record them in Deemus.
 
 Deemus does not read local files. You read the session records, condense
 them with the bundled script, extract the judgments yourself, and send them to

@@ -1,6 +1,6 @@
 # deemus-mcp
 
-MCP server for Deemus. It records the judgments you make while building with AI: what you decided yourself, what you adopted from the AI, and what you delegated.
+MCP server for Deemus. It records the judgments you make when you work with AI: what you decided yourself, what you adopted from the AI, and what you delegated.
 
 The server speaks Streamable HTTP (stateless, `POST /mcp`) and forwards the client's OAuth bearer token to the Deemus API. Authentication is handled by the MCP client's OAuth flow.
 
@@ -29,7 +29,7 @@ The server speaks Streamable HTTP (stateless, `POST /mcp`) and forwards the clie
 | `skill_update`             | Rename or hide a skill.                                                                                                                     |
 | `skill_merge`              | Merge one skill into another of the same kind.                                                                                              |
 | `skill_suggestion_discard` | Drop a suggested name without adding it.                                                                                                    |
-| `work_principles_context`  | Get your judgments that set a direction (with what you chose and what you passed over) and existing work principles.                        |
+| `work_principles_context`  | Get your judgments that set a direction (with what you chose and what you turned down) and existing work principles.                        |
 | `work_principles_propose`  | Send up to 5 work principle candidates, each backed by 2 to 10 judgments.                                                                   |
 | `work_principles_update`   | Rewrite the title, body or area of a work principle when you ask.                                                                           |
 | `work_principles_adopt`    | Adopt a candidate work principle when you ask, optionally rewording it in the same call.                                                    |
@@ -44,7 +44,7 @@ To sum up your work principles, call `work_principles_context`, then send criter
 
 To get suggestions of what to show on your page, ask the AI; it reads `publish_context` one project at a time and sends that project's suggestions with `publish_suggest`. You adopt or turn down each one in Deemus, and the call changes no mark.
 
-To review your page with the AI, ask it to read the page; it calls `publish_page_get`, which returns the copy others see and changes nothing.
+To review your page with the AI, ask it to read the page; it calls `publish_page_get`, which returns your public page as others see it now and changes nothing.
 
 ## Development
 

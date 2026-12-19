@@ -59,7 +59,7 @@ export const judgmentAddTool: ToolHandler = {
   definition: {
     name: "judgment_add",
     description:
-      "Record judgments the user made while building with AI, up to 20 per call, for one project. " +
+      "Record judgments the user made while working with AI, up to 20 per call, for one project. " +
       "Rules: " +
       "1) Call project_context first and pick the workstream of each judgment from its list. " +
       "2) Reuse an existing workstream whenever it fits; create a new workstream only when none does, by sending workstream.name, workstream.summary, and optionally workstream.scope (major or minor; ignored when reusing an existing workstream). " +

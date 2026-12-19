@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "deemus",
   "version": "1.0.0",
-  "description": "Deemus plugin marketplace — keep the judgments you make while building with AI.",
+  "description": "Deemus plugin marketplace — keep the judgments you make when you work with AI.",
   "owner": {
     "name": "mizulba",
     "email": "info@deemus.app",
@@ -13,7 +13,7 @@
       "name": "deemus",
       "displayName": "Deemus",
       "source": "./src/plugin",
-      "description": "Deemus — keep the judgments you make while building with AI, and show the ones you choose. Records what you decided, what you adopted from the AI, and what you delegated.",
+      "description": "Deemus — keep the judgments you make when you work with AI, and show the ones you choose. Records what you decided, what you adopted from the AI, and what you delegated.",
       "homepage": "https://deemus.app"
     }
   ]
