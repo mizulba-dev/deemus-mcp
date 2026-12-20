@@ -9,10 +9,10 @@ The server speaks Streamable HTTP (stateless, `POST /mcp`) and forwards the clie
 | Tool                       | Purpose                                                                                                                                     |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `project_list`             | List your projects. Match `repo_names` with the repository you work in.                                                                     |
-| `project_create`           | Create a project when none matches (idempotent by name).                                                                                    |
+| `project_create`           | Create a project with an optional kind, role, scale and start and end months. A project with the same name is returned unchanged.           |
 | `project_context`          | Get a project's workstreams, your skill names and the workstream granularity rule.                                                          |
 | `project_merge`            | Merge one project into another (cannot be undone).                                                                                          |
-| `project_update`           | Change a project's name, summary, repository names or kind.                                                                                 |
+| `project_update`           | Change a project's name, summary, repository names, kind, role, scale or start and end months (YYYY-MM).                                    |
 | `project_delete`           | Delete a project that has no judgments left.                                                                                                |
 | `workstream_update`        | Rename a workstream, rewrite its summary, or change its scope.                                                                              |
 | `workstream_merge`         | Merge one workstream into another of the same project.                                                                                      |

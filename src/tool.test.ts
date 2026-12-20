@@ -288,6 +288,12 @@ describe("tool definitions", () => {
       skill_merge: ["cannot be undone", "asked to merge"],
       skill_suggestion_discard: ["decided not to add that name"],
       workstream_merge: ["cannot be undone", "asked to merge"],
+      project_create: [
+        "do not invent one",
+        "same name",
+        "returned unchanged with created=false",
+        "The supplied fields are not applied",
+      ],
       project_update: ["do not invent one"],
       judgment_get: ["every field"],
       judgment_update: [
@@ -689,6 +695,30 @@ describe("validateArgs", () => {
     expect(validateArgs(def, { name: "Example Project" })).toBeNull();
   });
 
+  it.each(["project_create", "project_update"])(
+    "%s accepts optional project details as strings",
+    (name) => {
+      const def = byName(name).definition;
+      const required =
+        name === "project_create" ? { name: "Example" } : { project_id: 12 };
+      expect(validateArgs(def, required)).toBeNull();
+      expect(def.inputSchema.properties.kind).toMatchObject({
+        enum: ["work", "personal"],
+      });
+      for (const key of [
+        "kind",
+        "role",
+        "scale",
+        "start_period",
+        "end_period",
+      ]) {
+        expect(validateArgs(def, { ...required, [key]: null })).toBe(
+          `${key} must be of type string`,
+        );
+      }
+    },
+  );
+
   it("requires project_id as an integer for project_context", () => {
     const def = byName("project_context").definition;
     expect(validateArgs(def, {})).toBe("project_id is required");
@@ -793,12 +823,17 @@ describe("tool to API mapping", () => {
   it("project_create -> POST /api/v1/mcp/projects with the given fields only", async () => {
     const client = createApiClient(api.url, "oat_t");
 
+    const body = {
+      name: "Example Project",
+      repo_names: ["example-repo"],
+      kind: "personal",
+      role: "Designer",
+      scale: "Solo",
+      start_period: "2024-03",
+      end_period: "2025-01",
+    };
     const result = await byName("project_create").handler(
-      {
-        name: "Example Project",
-        repo_names: ["example-repo"],
-        ignored: "x",
-      },
+      { ...body, ignored: "x" },
       client,
     );
 
@@ -806,10 +841,28 @@ describe("tool to API mapping", () => {
     expect(api.requests).toHaveLength(1);
     expect(api.requests[0].method).toBe("POST");
     expect(api.requests[0].path).toBe("/api/v1/mcp/projects");
-    expect(api.requests[0].body).toEqual({
-      name: "Example Project",
-      repo_names: ["example-repo"],
-    });
+    expect(api.requests[0].body).toEqual(body);
+  });
+
+  it("project_update -> PATCH /api/v1/mcp/projects/:id keeps empty strings", async () => {
+    const client = createApiClient(api.url, "oat_t");
+    const body = {
+      kind: "work",
+      role: "Developer",
+      scale: "Team of five",
+      start_period: "2024-08",
+      end_period: "",
+    };
+    const result = await byName("project_update").handler(
+      { project_id: 12, ...body, ignored: "x" },
+      client,
+    );
+
+    expect(result.isError).toBeFalsy();
+    expect(api.requests).toHaveLength(1);
+    expect(api.requests[0].method).toBe("PATCH");
+    expect(api.requests[0].path).toBe("/api/v1/mcp/projects/12");
+    expect(api.requests[0].body).toEqual(body);
   });
 
   it("project_context -> GET /api/v1/mcp/projects/:id/context", async () => {

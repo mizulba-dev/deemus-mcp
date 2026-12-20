@@ -8,7 +8,16 @@ export async function handleProjectUpdate(
   return run(async () =>
     apiClient.patch(
       `/api/v1/mcp/projects/${requireId(args, "project_id")}`,
-      pick(args, ["name", "summary", "repo_names", "kind"]),
+      pick(args, [
+        "name",
+        "summary",
+        "repo_names",
+        "kind",
+        "role",
+        "scale",
+        "start_period",
+        "end_period",
+      ]),
     ),
   );
 }

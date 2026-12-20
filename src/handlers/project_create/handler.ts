@@ -9,7 +9,16 @@ export async function handleProjectCreate(
     requireString(args, "name");
     return apiClient.post(
       "/api/v1/mcp/projects",
-      pick(args, ["name", "summary", "repo_names"]),
+      pick(args, [
+        "name",
+        "summary",
+        "repo_names",
+        "kind",
+        "role",
+        "scale",
+        "start_period",
+        "end_period",
+      ]),
     );
   });
 }

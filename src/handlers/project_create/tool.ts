@@ -6,7 +6,9 @@ export const projectCreateTool: ToolHandler = {
     name: "project_create",
     description:
       "Create a project. Call project_list first and create one only when no existing project matches. " +
-      "If a project with the same name already exists, it is returned unchanged with created=false. " +
+      "Use only what the user said or what the repository shows. If a value is unknown, do not invent one. " +
+      "The request fails if start_period is later than end_period. " +
+      "If a project with the same name already exists, it is returned unchanged with created=false. The supplied fields are not applied. " +
       "Fails with project_limit when the number of projects has reached its limit, or with read_only when only reading is allowed; sending the request again does not solve either.",
     inputSchema: {
       type: "object",
@@ -25,6 +27,28 @@ export const projectCreateTool: ToolHandler = {
           items: { type: "string" },
           description:
             "Repository names that belong to this project (up to 10, each 1-100 characters). Used to match the project later.",
+        },
+        kind: {
+          type: "string",
+          enum: ["work", "personal"],
+          description: "work or personal. Defaults to work.",
+        },
+        role: {
+          type: "string",
+          description: "The user's role in the project, up to 100 characters.",
+        },
+        scale: {
+          type: "string",
+          description:
+            "Project scale, such as team size, up to 100 characters.",
+        },
+        start_period: {
+          type: "string",
+          description: "Start month (YYYY-MM).",
+        },
+        end_period: {
+          type: "string",
+          description: "End month (YYYY-MM).",
         },
       },
       required: ["name"],
