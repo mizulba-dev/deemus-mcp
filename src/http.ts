@@ -8,6 +8,7 @@ import {
 } from "node:http";
 import { fileURLToPath } from "node:url";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { createAnalytics } from "./analytics.js";
 import { maintenanceMessage } from "./service-status/messages.js";
 import { StatusSource } from "./service-status/source.js";
 import {
@@ -49,6 +50,7 @@ export async function startHttpMcpServer(
     options.serviceStatusUrl ?? process.env.SERVICE_STATUS_URL,
   );
   await source.start();
+  const analytics = createAnalytics();
 
   const httpServer = createServer(async (req, res) => {
     try {
@@ -213,6 +215,9 @@ export async function startHttpMcpServer(
         unauthorized = true;
       },
     });
+    if (typeof sessionState === "object" && sessionState.userId) {
+      analytics?.instrument(server, sessionState.userId);
+    }
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
@@ -242,7 +247,12 @@ export async function startHttpMcpServer(
   });
 
   const timer = source.poll();
-  httpServer.once("close", () => clearInterval(timer));
+  httpServer.once("close", () => {
+    clearInterval(timer);
+    void analytics
+      ?.shutdown()
+      .catch(() => console.error("Analytics shutdown failed"));
+  });
   return httpServer;
 }
 
@@ -351,10 +361,13 @@ function extractBearerToken(authorizationHeader?: string): string | undefined {
 async function checkSession(
   apiUrl: string,
   accessToken: string,
-): Promise<"valid" | "invalid" | "unavailable" | "maintenance"> {
+): Promise<{ userId?: string } | "invalid" | "unavailable" | "maintenance"> {
   try {
-    await createApiClient(apiUrl, accessToken).get("/api/v1/mcp/session");
-    return "valid";
+    const session = await createApiClient(apiUrl, accessToken).get<{
+      user_id?: unknown;
+    }>("/api/v1/mcp/session");
+    const userId = session?.user_id;
+    return typeof userId === "string" && userId.trim() ? { userId } : {};
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return "invalid";
     if (error instanceof ApiError && isMaintenance(error)) return "maintenance";
@@ -507,6 +520,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   startHttpMcpServer()
     .then((server) => {
+      process.once("SIGTERM", () => server.close());
       const address = server.address();
       const listeningOn =
         typeof address === "object" && address

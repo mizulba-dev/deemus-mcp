@@ -57,6 +57,8 @@ npm run type-check
 
 `MCP_API_URL` points the server at the Deemus API. `MCP_PUBLIC_ORIGIN` and `MCP_ALLOWED_ORIGINS` configure the public origin and the allowed origins.
 
+Leave `POSTHOG_PROJECT_TOKEN` empty to disable analytics (the default). When enabled, the server sends the registered tool name, success or failure, and duration to `POSTHOG_HOST` (default `https://us.i.posthog.com`), using the opaque user identifier from the API session. It skips analytics if the identifier is absent. Tool arguments and results are excluded.
+
 Set `SERVICE_STATUS_URL` to a service status JSON endpoint over HTTPS (HTTP is allowed on localhost). The server checks it before listening and every 10 seconds. An unset URL or a 404 means normal operation. Other failures keep the last valid status.
 
 During maintenance, `GET /healthz` returns 200 with `maintenance: true`. Clients with a bearer token can still initialize and list tools. Calls return a `maintenance` error without contacting the API. Requests without a bearer token get 503 with `Retry-After`. Before maintenance, a successful `judgment_add` may include a one-line `maintenance_notice` for the user.
