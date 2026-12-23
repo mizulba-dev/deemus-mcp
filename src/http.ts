@@ -32,6 +32,7 @@ const MAX_REQUEST_BODY_BYTES = 5 * 1024 * 1024;
 const MAX_CLIENT_ICONS = 32;
 const MAX_ICON_SIZES = 32;
 const MAX_CAPABILITY_ENTRIES = 32;
+const isMain = process.argv[1] === fileURLToPath(import.meta.url);
 
 export async function startHttpMcpServer(
   options: HttpMcpServerOptions = {},
@@ -247,12 +248,27 @@ export async function startHttpMcpServer(
   });
 
   const timer = source.poll();
-  httpServer.once("close", () => {
-    clearInterval(timer);
-    void analytics
-      ?.shutdown()
-      .catch(() => console.error("Analytics shutdown failed"));
-  });
+  httpServer.once("close", () => clearInterval(timer));
+  const { promise: closed, resolve: finish } = Promise.withResolvers<void>();
+  httpServer.once("close", finish);
+  const stopped = closed
+    .then(() => analytics?.shutdown())
+    .catch(() => console.error("Analytics shutdown failed"));
+  if (isMain) {
+    process.once("SIGTERM", async () => {
+      const timer = setTimeout(() => {
+        httpServer.closeAllConnections();
+        finish();
+      }, 5_000);
+      httpServer.close();
+      await closed;
+      clearTimeout(timer);
+
+      setTimeout(() => process.exit(0), 4_000);
+      await stopped;
+      process.exit(0);
+    });
+  }
   return httpServer;
 }
 
@@ -510,7 +526,7 @@ async function readRequestBody(
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain) {
   process.on("unhandledRejection", (reason) => {
     console.error("Unhandled promise rejection:", reason);
   });
@@ -520,7 +536,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   startHttpMcpServer()
     .then((server) => {
-      process.once("SIGTERM", () => server.close());
       const address = server.address();
       const listeningOn =
         typeof address === "object" && address

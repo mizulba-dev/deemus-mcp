@@ -14,7 +14,7 @@ type Event = {
   properties: Record<string, unknown>;
 };
 
-async function start(token = "test-project", fail = false) {
+async function start(token = "test-project", fail = false, preload?: string) {
   const api = await startMockApi();
   api.respondWith(({ path, headers }) => {
     const user = headers.authorization?.split(" ")[1];
@@ -54,7 +54,14 @@ async function start(token = "test-project", fail = false) {
   });
   sink.listen(0, "127.0.0.1");
   await once(sink, "listening");
-  const child = spawn(process.execPath, ["--import", "tsx", "src/http.ts"], {
+  const args = ["--import", "tsx"];
+  if (preload)
+    args.push(
+      "--import",
+      "data:text/javascript," + encodeURIComponent(preload),
+    );
+  const child = spawn(process.execPath, [...args, "src/http.ts"], {
+    stdio: ["pipe", "pipe", "pipe", "ipc"],
     env: {
       ...process.env,
       PORT: "0",
@@ -67,7 +74,10 @@ async function start(token = "test-project", fail = false) {
   });
   const exited = once(child, "exit");
   onTestFinished(async () => {
-    if (child.exitCode === null) child.kill("SIGKILL");
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill("SIGKILL");
+      await exited;
+    }
     release.resolve();
     sink.closeAllConnections();
     sink.close();
@@ -93,6 +103,7 @@ async function start(token = "test-project", fail = false) {
         context: "intent-marker",
       },
     },
+    headers: Record<string, string> = {},
   ) {
     const res = await fetch(base + "/mcp", {
       method: "POST",
@@ -101,17 +112,26 @@ async function start(token = "test-project", fail = false) {
         "content-type": "application/json",
         authorization: "Bearer " + user,
         "x-forwarded-for": "192.0.2.1",
+        ...headers,
       },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     });
+    expect(res.status).toBe(200);
     return (await res.json()).result;
   }
-  async function stop() {
-    child.kill("SIGTERM");
+  async function waitForExit() {
     expect(await exited).toEqual([0, null]);
     return events;
   }
+  function stop() {
+    child.kill("SIGTERM");
+    return waitForExit();
+  }
   return {
+    waitForExit,
+    api,
+    child,
+    exited,
     request,
     stop,
     received: received.promise,
@@ -151,6 +171,90 @@ it("sends only registered tool names, outcomes and durations for each user on SI
       $geoip_disable: true,
     });
   }
+});
+
+const fastShutdown = `
+  process.once("SIGTERM", () => {
+    const timer = globalThis.setTimeout;
+    globalThis.setTimeout = (fn, ms, ...args) =>
+      timer(fn, ms === 5000 ? 250 : ms / 4, ...args);
+  });
+`;
+
+it("exits on SIGTERM even when the API and analytics never respond", async () => {
+  const { api, child, exited, request, waitForExit, received } = await start(
+    "test-project",
+    true,
+    fastShutdown + 'process.once("message", () => process.send("alive"));',
+  );
+  await request("first");
+  const pending = Promise.withResolvers<void>();
+  api.respondWith(() => {
+    pending.resolve();
+    return new Promise<never>(() => {});
+  });
+  const blocked = request("blocked").catch((error) => error);
+  await pending.promise;
+
+  const started = performance.now();
+  child.kill("SIGTERM");
+  expect(await blocked).toMatchObject({ name: "TypeError" });
+  expect(child.exitCode).toBeNull();
+  const reply = once(child, "message");
+  child.send("ping", () => {});
+  expect((await Promise.race([reply, exited]))[0]).toBe("alive");
+  await received;
+  expect((await waitForExit()).map((e) => e.distinct_id)).toEqual(["first"]);
+  expect(performance.now() - started).toBeLessThan(2_000);
+});
+
+it("flushes the result of an in-flight tool call after SIGTERM", async () => {
+  const { api, child, request, stop } = await start(
+    "test-project",
+    false,
+    'process.once("SIGTERM", () => setImmediate(() => process.send("stopping")));',
+  );
+  const pending = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  api.respondWith(async ({ path }) => {
+    if (path === "/api/v1/mcp/session")
+      return { body: { scopes: ["deemus.read"], user_id: "last" } };
+    pending.resolve();
+    await release.promise;
+    return { body: { name: "result-marker" } };
+  });
+  const result = request("last", "tools/call", undefined, {
+    connection: "close",
+  });
+  await pending.promise;
+
+  const stopping = once(child, "message");
+  const stopped = stop();
+  expect((await stopping)[0]).toBe("stopping");
+  release.resolve();
+  expect((await result).structuredContent).toEqual({ name: "result-marker" });
+  expect((await stopped).map((e) => e.distinct_id)).toEqual(["last"]);
+});
+
+it("exits on SIGTERM even when analytics shutdown never resolves", async () => {
+  const { child, stop } = await start(
+    "test-project",
+    false,
+    fastShutdown +
+      `
+    import { PostHog } from "${import.meta.resolve("posthog-node")}";
+    PostHog.prototype.shutdown = () => {
+      process.send("shutdown");
+      setInterval(() => {}, 1000);
+      return new Promise(() => {});
+    };
+  `,
+  );
+  const shuttingDown = once(child, "message");
+  const started = performance.now();
+  const [message] = await Promise.all([shuttingDown, stop()]);
+  expect(message[0]).toBe("shutdown");
+  expect(performance.now() - started).toBeLessThan(2_000);
 });
 
 it.each([

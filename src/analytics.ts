@@ -47,6 +47,6 @@ export function createAnalytics() {
         sendToolsListEvent: false,
       });
     },
-    shutdown: () => client.shutdown(),
+    shutdown: () => client.shutdown(3_500),
   };
 }

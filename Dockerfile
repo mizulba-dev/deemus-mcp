@@ -10,7 +10,7 @@ RUN npm run build
 
 FROM node:26.15.1-alpine AS prod
 
-# node は SIGTERM ハンドラを持たず PID 1 では既定動作も無効になるため、tini でシグナルを転送する
+# tini で Node に SIGTERM を転送する
 RUN apk add --no-cache tini
 
 ENV NODE_ENV=production

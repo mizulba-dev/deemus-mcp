@@ -15,24 +15,25 @@ export interface MockApiResponse {
   headers?: Record<string, string>;
 }
 
+type Responder = (
+  request: RecordedRequest,
+) => MockApiResponse | undefined | Promise<MockApiResponse | undefined>;
+
 export interface MockApi {
   url: string;
   requests: RecordedRequest[];
-  respondWith: (
-    handler: (request: RecordedRequest) => MockApiResponse | undefined,
-  ) => void;
+  respondWith: (handler: Responder) => void;
   close: () => Promise<void>;
 }
 
 export async function startMockApi(): Promise<MockApi> {
   const requests: RecordedRequest[] = [];
-  let responder: (r: RecordedRequest) => MockApiResponse | undefined = () =>
-    undefined;
+  let responder: Responder = () => undefined;
 
   const server: Server = createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => chunks.push(chunk));
-    req.on("end", () => {
+    req.on("end", async () => {
       const raw = Buffer.concat(chunks).toString("utf8");
       const recorded: RecordedRequest = {
         method: req.method ?? "",
@@ -41,7 +42,7 @@ export async function startMockApi(): Promise<MockApi> {
         body: raw ? JSON.parse(raw) : undefined,
       };
       requests.push(recorded);
-      const response = responder(recorded) ?? { body: { ok: true } };
+      const response = (await responder(recorded)) ?? { body: { ok: true } };
       res.writeHead(response.status ?? 200, {
         "content-type": "application/json",
         ...response.headers,
