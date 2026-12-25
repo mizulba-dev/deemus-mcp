@@ -6,12 +6,18 @@ The plugin bundles the skills below and the connection to the Deemus MCP server 
 
 ## Install
 
-### Claude Code
+### Claude
+
+Add [Deemus from the Claude plugin directory](https://claude.ai/customize/plugins/id/b24322f0-96fa-4551-8d3d-8fc0995b1657%40anthropic-plugin-directory?via=directory), then connect it: sign in to Deemus and approve access. The plugin is saved to your Claude account. Claude Code signed in to the same account downloads it the next time it starts.
+
+If you use Claude Code without signing in to a Claude account (for example, with an API key), run these instead:
 
 ```
 /plugin marketplace add mizulba-dev/deemus-mcp
 /plugin install deemus@deemus
 ```
+
+Claude Code uses this copy instead of the directory version when both are installed. To switch to the directory version, run `/plugin uninstall deemus@deemus`.
 
 ### Codex
 
@@ -31,8 +37,6 @@ After installing, open `/plugin` in `agy`, expand deemus under Installed, and ch
 ## Record judgments
 
 When a piece of work is done, ask the AI to "record to Deemus". With this plugin installed, the `record` skill looks back over the conversation and records the judgments you made. In clients without the skill, the Deemus tools describe the essentials of what to record.
-
-To record past Claude Code or Codex sessions, ask the AI to import them; the `import` skill reads the session files on your machine (for Codex, only conversations with you; `codex exec` runs are skipped). Do not import sessions you already recorded with the `record` skill; the same judgments would be recorded twice.
 
 ## Set the scope of your judgments
 
@@ -66,7 +70,7 @@ Before proposing a design, an implementation approach, or a refactoring directio
 
 ## Data and privacy
 
-- **What runs.** The plugin has no hooks and starts nothing in the background. The only MCP server it connects to is `https://mcp.deemus.app/mcp`, and signing in opens Deemus in your browser. The one bundled script, `skills/import/references/prep.mjs`, runs only when you import past sessions. It reads the session files you choose on your machine, writes no files and makes no network requests. Its output, the condensed conversation with strings that look like keys replaced, goes to your AI client, and the client's provider processes it like the rest of your conversation.
+- **What runs.** The plugin has no hooks and starts nothing in the background. The only MCP server it connects to is `https://mcp.deemus.app/mcp`, and signing in opens Deemus in your browser. It contains no scripts: only instructions for the AI, this connection and an icon.
 - **What is sent to Deemus.** When a Deemus tool is called, your AI client sends the content of that call. For a judgment, the AI writes a summary: for example its title, the situation, the options, what you decided or asked for, what the AI proposed or decided, the reasons, what you checked and the outcome. It also sends up to three short quotes of your own words, the project (repository) and workstream names and summaries, skill names, the date, and the client name and session ID. The plugin does not upload your source files or full conversation logs. The skills tell the AI to leave out keys, tokens, passwords, email addresses and the names of people and customers.
 - **Who can see it.** Records are saved privately. Nothing is shown to others until you choose to publish it in Deemus.
 - **Your control.** You can edit, delete and export your records, disconnect a client, or delete your account in Deemus.

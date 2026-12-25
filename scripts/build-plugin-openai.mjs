@@ -67,9 +67,11 @@ const README_EDITS = [
     /## Install\n[\s\S]*?(?=## Record judgments\n)/,
     "## Install\n\nAdd Deemus from the plugin directory in ChatGPT or Codex. Sign in to Deemus and approve access.\n\n",
   ],
-  [/To record past Claude Code or Codex sessions,[^\n]*\n\n/, ""],
   [/### Record and look back automatically[\s\S]*?(?=## Examples\n)/, ""],
-  [/ The one bundled script, [^\n]*? like the rest of your conversation\./, ""],
+  [
+    " It contains no scripts: only instructions for the AI, this connection and an icon.",
+    "",
+  ],
 ];
 
 const mcp = {

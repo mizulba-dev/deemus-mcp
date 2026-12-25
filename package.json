@@ -1,6 +1,6 @@
 {
   "name": "deemus-mcp",
-  "version": "0.16.5",
+  "version": "0.17.0",
   "description": "Deemus MCP Server",
   "main": "dist/http.js",
   "type": "module",

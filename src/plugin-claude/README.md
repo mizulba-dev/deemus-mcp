@@ -32,7 +32,7 @@ Ask the AI to "suggest what to show on my page in Deemus". The `publish-prep` sk
 
 ## Data and privacy
 
-- **What runs.** The plugin has no hooks and starts nothing in the background. The only MCP server it connects to is `https://mcp.deemus.app/mcp`, and signing in opens Deemus in your browser. It contains no scripts: only instructions for Claude, this connection and an icon.
+- **What runs.** The plugin has no hooks and starts nothing in the background. The only MCP server it connects to is `https://mcp.deemus.app/mcp`, and signing in opens Deemus in your browser. It contains no scripts: only instructions for the AI, this connection and an icon.
 - **What is sent to Deemus.** When a Deemus tool is called, your AI client sends the content of that call. For a judgment, the AI writes a summary: for example its title, the situation, the options, what you decided or asked for, what the AI proposed or decided, the reasons, what you checked and the outcome. It also sends up to three short quotes of your own words, the project (repository) and workstream names and summaries, skill names, the date, and the client name and session ID. The plugin does not upload your source files or full conversation logs. The skills tell the AI to leave out keys, tokens, passwords, email addresses and the names of people and customers.
 - **Who can see it.** Records are saved privately. Nothing is shown to others until you choose to publish it in Deemus.
 - **Your control.** You can edit, delete and export your records, disconnect a client, or delete your account in Deemus.

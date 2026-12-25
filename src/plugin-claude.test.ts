@@ -20,7 +20,7 @@ import { automaticUse } from "./testing/automatic-use.js";
 
 const ALLOWED_EXTENSIONS = [".md", ".txt", ".json", ".png"];
 const LOADED_AS_INSTRUCTIONS = ["CLAUDE.md", "CLAUDE.local.md", "AGENTS.md"];
-const REMOVED_SKILL =
+const PAST_SESSIONS =
   /\bimport(s|ed|ing)?\b|\b(past|earlier|previous) (Claude Code |Codex )?(sessions?|conversations?)\b|session (files?|logs?|records?|history)|transcripts?|prep\.mjs|\.claude\/projects/i;
 
 const notAllowed = (paths: string[]) =>
@@ -107,9 +107,9 @@ describe("plugin folder for the Claude directory", () => {
     );
   });
 
-  it("does not mention the skill that is left out", () => {
+  it("does not mention reading past sessions", () => {
     for (const path of files.filter((path) => extname(path) !== ".png")) {
-      expect(read(path).toString(), path).not.toMatch(REMOVED_SKILL);
+      expect(read(path).toString(), path).not.toMatch(PAST_SESSIONS);
     }
     for (const text of [
       "ask the AI to import them",
@@ -117,7 +117,7 @@ describe("plugin folder for the Claude directory", () => {
       "reads the session files on your machine",
       "look through past conversations",
     ]) {
-      expect(text).toMatch(REMOVED_SKILL);
+      expect(text).toMatch(PAST_SESSIONS);
     }
   });
 

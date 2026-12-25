@@ -12,15 +12,6 @@ const skillsRoot = resolve(
   "plugin/skills",
 );
 
-const SHARED_SECTIONS = [
-  "### Scope",
-  "### Fields",
-  "### Workstreams",
-  "### Judgments about another product",
-  "### Skills",
-  "### Secrets and personal information",
-];
-
 function section(markdown: string, heading: string): string | null {
   const lines = markdown.split("\n");
   const start = lines.indexOf(heading);
@@ -34,21 +25,13 @@ function read(skill: string): string {
   return readFileSync(join(skillsRoot, skill, "SKILL.md"), "utf8");
 }
 
-describe("record and import skills", () => {
-  it.each(SHARED_SECTIONS)("share the same %s section", (heading) => {
-    const imported = section(read("import"), heading);
-    const recorded = section(read("record"), heading);
-    expect(imported, `import: ${heading}`).not.toBeNull();
-    expect(recorded).toBe(imported);
-  });
-
-  it("detects a drifted section", () => {
-    const a = "### Skills\n\none\n\n### Next\n";
-    const b = "### Skills\n\ntwo\n";
-    expect(section(a, "### Skills")).toBe("one");
-    expect(section(b, "### Skills")).not.toBe(section(a, "### Skills"));
-    expect(section(a, "### Missing")).toBeNull();
-  });
+it("ships exactly the four skills, each with only SKILL.md", () => {
+  expect(readdirSync(skillsRoot, { recursive: true }).sort()).toEqual(
+    ["publish-prep", "record", "scope", "work-principles"].flatMap((name) => [
+      name,
+      join(name, "SKILL.md"),
+    ]),
+  );
 });
 
 function extractBullet(
@@ -69,7 +52,6 @@ function extractBullet(
 describe("judgment scope small-polish classification consistency", () => {
   const skillScopeHeadings: Record<string, string> = {
     record: "### Scope",
-    import: "### Scope",
     scope: "### Judgment scope (`direction` or `local`)",
   };
 
@@ -142,20 +124,17 @@ describe("judgment scope small-polish classification consistency", () => {
 });
 
 describe("skills on project_limit and read_only", () => {
-  it.each(["record", "import"])(
-    "%s tells the user what was not recorded and does not retry or redirect",
-    (skill) => {
-      const text = read(skill).replace(/\s+/g, " ");
-      expect(text).toContain("`project_limit`");
-      expect(text).toContain("`read_only`");
-      expect(text).toContain("keeps the ones it had already saved");
-      expect(text).toContain("Tell the user in one line");
-      expect(text).toContain(
-        "Do not put the judgments into another project instead",
-      );
-      expect(text).toContain("do not send them again in this conversation");
-    },
-  );
+  it("record tells the user what was not recorded and does not retry or redirect", () => {
+    const text = read("record").replace(/\s+/g, " ");
+    expect(text).toContain("`project_limit`");
+    expect(text).toContain("`read_only`");
+    expect(text).toContain("keeps the ones it had already saved");
+    expect(text).toContain("Tell the user in one line");
+    expect(text).toContain(
+      "Do not put the judgments into another project instead",
+    );
+    expect(text).toContain("do not send them again in this conversation");
+  });
 
   it("record says it even when the user's own rules started the skill", () => {
     const text = read("record").replace(/\s+/g, " ");
@@ -166,9 +145,7 @@ describe("skills on project_limit and read_only", () => {
   });
 
   it("no skill mentions plans, prices, payments or URLs for upgrading", () => {
-    const names = readdirSync(skillsRoot);
-    expect(names).toEqual(expect.arrayContaining(["record", "import"]));
-    for (const name of names) {
+    for (const name of readdirSync(skillsRoot)) {
       expect(read(name), name).not.toMatch(
         /\bPro\b|upgrade|payment|billing|subscri|\bprices?\b|https?:|プラン|料金|支払い|アップグレード/i,
       );
