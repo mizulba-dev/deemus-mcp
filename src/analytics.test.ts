@@ -255,7 +255,8 @@ it("exits on SIGTERM even when analytics shutdown never resolves", async () => {
   const [message] = await Promise.all([shuttingDown, stop()]);
   expect(message[0]).toBe("shutdown");
   expect(performance.now() - started).toBeLessThan(2_000);
-});
+  // 起動の遅れを含む上限。終了までの速さは上の 2 秒で確かめる。
+}, 30_000);
 
 it.each([
   ["old API", "old", "test-project"],
