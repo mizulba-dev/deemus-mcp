@@ -175,6 +175,18 @@ export async function startHttpMcpServer(
       sendJsonRpcError(res, 502, -32000, "Upstream API unavailable.");
       return;
     }
+    if (typeof sessionState === "object" && "retryAfter" in sessionState) {
+      const seconds = sessionState.retryAfter;
+      res.setHeader("retry-after", seconds);
+      sendJson(res, 429, {
+        jsonrpc: "2.0",
+        error: {
+          code: -32000,
+          message: `[rate_limited] ${seconds}秒待ってから再度お試しください。 Please wait ${seconds} ${seconds === 1 ? "second" : "seconds"} and try again.`,
+        },
+      });
+      return;
+    }
 
     const contentLength = parseInt(req.headers["content-length"] ?? "", 10);
     if (!isNaN(contentLength) && contentLength > MAX_REQUEST_BODY_BYTES) {
@@ -389,7 +401,13 @@ function extractBearerToken(authorizationHeader?: string): string | undefined {
 async function checkSession(
   apiUrl: string,
   accessToken: string,
-): Promise<{ userId?: string } | "invalid" | "unavailable" | "maintenance"> {
+): Promise<
+  | { userId?: string }
+  | { retryAfter: number }
+  | "invalid"
+  | "unavailable"
+  | "maintenance"
+> {
   try {
     const session = await createApiClient(apiUrl, accessToken).get<{
       user_id?: unknown;
@@ -398,6 +416,15 @@ async function checkSession(
     return typeof userId === "string" && userId.trim() ? { userId } : {};
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return "invalid";
+    if (error instanceof ApiError && error.status === 429) {
+      const retryAfter = error.retryAt
+        ? Math.max(
+            1,
+            Math.ceil((Date.parse(error.retryAt) - Date.now()) / 1000),
+          )
+        : 60;
+      return { retryAfter };
+    }
     if (error instanceof ApiError && isMaintenance(error)) return "maintenance";
     console.error("MCP session check failed:", error);
     return "unavailable";

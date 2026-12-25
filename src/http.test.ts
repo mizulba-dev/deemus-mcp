@@ -401,6 +401,64 @@ describe("HTTP MCP server", () => {
     expect(api.requests[0].headers.authorization).toBe("Bearer oat_expired");
   });
 
+  it.each([
+    ["17", 17, "17 seconds"],
+    ["0", 1, "1 second"],
+    ["invalid", 60, "60 seconds"],
+  ] as const)(
+    "answers 429 before parsing the body for Retry-After %s",
+    async (hint, seconds, duration) => {
+      api.respondWith(() => ({
+        status: 429,
+        headers: { "retry-after": hint },
+        body: { code: "rate_limited", error: "slow down" },
+      }));
+
+      const response = await fetch(`${base}/mcp`, {
+        method: "POST",
+        headers: { ...postHeaders, authorization: "Bearer oat_x" },
+        body: "invalid JSON",
+      });
+
+      expect(response.status).toBe(429);
+      expect(response.headers.get("www-authenticate")).toBeNull();
+      expect(response.headers.get("retry-after")).toBe(String(seconds));
+      await expect(response.json()).resolves.toEqual({
+        jsonrpc: "2.0",
+        error: {
+          code: -32000,
+          message: `[rate_limited] ${seconds}秒待ってから再度お試しください。 Please wait ${duration} and try again.`,
+        },
+      });
+      expect(api.requests.map((r) => r.path)).toEqual(["/api/v1/mcp/session"]);
+    },
+  );
+
+  it("rounds the session retry time up for a rejected notification", async () => {
+    api.respondWith(() => ({
+      status: 429,
+      body: { code: "rate_limited", retry_at: "2030-01-02T03:04:05.100Z" },
+    }));
+    const now = vi
+      .spyOn(Date, "now")
+      .mockReturnValue(Date.parse("2030-01-02T03:04:00Z"));
+    try {
+      const response = await fetch(`${base}/mcp`, {
+        method: "POST",
+        headers: { ...postHeaders, authorization: "Bearer oat_x" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          method: "notifications/initialized",
+        }),
+      });
+      expect(response.status).toBe(429);
+      expect(response.headers.get("retry-after")).toBe("6");
+      await expect(response.json()).resolves.not.toHaveProperty("id");
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it("answers 502 when the API session check fails with 5xx", async () => {
     api.respondWith(() => ({ status: 503, body: { error: "down" } }));
 
@@ -535,6 +593,58 @@ describe("HTTP MCP server", () => {
     expect(toolRequests[0].path).toBe("/api/v1/mcp/projects/7/judgments");
   });
 
+  it("returns a tool error with retry guidance when skill_update is rate limited", async () => {
+    const reason =
+      "リクエストが集中しています。少し時間をおいて再度お試しください。";
+    api.respondWith((r) =>
+      r.path === "/api/v1/mcp/session"
+        ? undefined
+        : {
+            status: 429,
+            headers: { "retry-after": "Wed, 02 Jan 2030 03:04:05 GMT" },
+            body: { error: reason, code: "rate_limited" },
+          },
+    );
+
+    const response = await fetch(`${base}/mcp`, {
+      method: "POST",
+      headers: { ...postHeaders, authorization: "Bearer oat_x" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: {
+          name: "skill_update",
+          arguments: { skill_id: 1, hidden: true },
+        },
+      }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("www-authenticate")).toBeNull();
+    const message = `${reason} Please wait and try again.`;
+    await expect(response.json()).resolves.toMatchObject({
+      id: 2,
+      result: {
+        isError: true,
+        structuredContent: {
+          error: {
+            code: "rate_limited",
+            status: 429,
+            message,
+            retry_at: "2030-01-02T03:04:05.000Z",
+          },
+        },
+        content: [
+          {
+            type: "text",
+            text: `[rate_limited] ${message} (retry_at: 2030-01-02T03:04:05.000Z)`,
+          },
+        ],
+      },
+    });
+  });
+
   it("forwards retry_at when the judgment limit is reached", async () => {
     api.respondWith((r) =>
       r.path === "/api/v1/mcp/session"
@@ -569,11 +679,17 @@ describe("HTTP MCP server", () => {
     expect(result.structuredContent).toEqual({
       error: {
         code: "rate_limited",
-        message: "limit reached",
+        message: "limit reached Please wait and try again.",
         status: 429,
         retry_at: "2030-01-02T03:04:05Z",
       },
     });
+    expect(result.content).toEqual([
+      {
+        type: "text",
+        text: "[rate_limited] limit reached Please wait and try again. (retry_at: 2030-01-02T03:04:05Z)",
+      },
+    ]);
   });
 
   it("calls the editing tools with the right method and path", async () => {

@@ -29,6 +29,9 @@ export function failure(error: unknown): ToolResult {
     code = error.code;
     status = error.status;
     retryAt = error.retryAt;
+    if (status === 429) {
+      message += " Please wait and try again.";
+    }
   } else if (error instanceof InvalidInputError) {
     code = "invalid_input";
   }

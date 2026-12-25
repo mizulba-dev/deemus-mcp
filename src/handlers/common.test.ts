@@ -12,7 +12,7 @@ describe("failure", () => {
     expect(result.structuredContent).toEqual({
       error: {
         code: "rate_limited",
-        message: "too many",
+        message: "too many Please wait and try again.",
         status: 429,
         retry_at: "2026-12-02T09:30:00Z",
       },
@@ -20,7 +20,7 @@ describe("failure", () => {
     expect(result.content).toEqual([
       {
         type: "text",
-        text: "[rate_limited] too many (retry_at: 2026-12-02T09:30:00Z)",
+        text: "[rate_limited] too many Please wait and try again. (retry_at: 2026-12-02T09:30:00Z)",
       },
     ]);
   });
