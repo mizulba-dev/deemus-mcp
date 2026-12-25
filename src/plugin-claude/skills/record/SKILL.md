@@ -1,6 +1,6 @@
 ---
 name: record
-description: Record the judgments the user made in the current conversation into Deemus. Use when the user asks to record, save, or log their judgments or decisions to Deemus, or when the user's own rules say to record judgments after a piece of work.
+description: Record the judgments the user made in the current conversation into Deemus. Use when the user asks to record, save, or log their judgments or decisions to Deemus.
 ---
 
 # Deemus Record
@@ -30,8 +30,7 @@ is not connected and stop. Do not write judgments anywhere else.
    this conversation and leave out every judgment they already sent, even if
    you would word its title differently now: a reworded title is recorded
    again as a separate judgment. If nothing new is worth recording, stop
-   without calling any tool. When the user's own rules started this skill,
-   stop silently (the failure in step 5 is the one exception).
+   without calling any tool.
 
 2. **Choose the project.** Reuse the project of your earlier `judgment_add`
    calls in this conversation, if any. Otherwise call `project_list` and
@@ -93,7 +92,7 @@ is not connected and stop. Do not write judgments anywhere else.
    a `session_id`, say that some may have been saved). Tell the user in one line
    which judgments were not recorded, and why: the number of projects has reached its
    limit (`project_limit`), or only reading is allowed right now
-   (`read_only`). Do this even when the user's own rules started this skill.
+   (`read_only`).
    Do not put the judgments into another project instead, and do not send
    them again in this conversation: sending the same request again fails the
    same way.

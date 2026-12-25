@@ -24,18 +24,6 @@ Ask the AI to "sum up my work principles in Deemus". The `work-principles` skill
 
 Ask the AI to "suggest what to show on my page in Deemus". The `publish-prep` skill reads your projects and judgments and sends suggestions of which ones to show and which to highlight, each with a reason. Adopt or turn down each suggestion in Deemus; the AI changes no mark, and you update the page yourself.
 
-### Record and look back automatically in Claude Code
-
-If you want this, paste the following into your own `~/.claude/CLAUDE.md`. The plugin does not change that file.
-
-```
-## Deemus
-
-When you finish a piece of work (a feature, a fix, or something the user decided), use the Deemus record skill to record the judgments the user made since the last recording, without asking first. Do nothing when there is no judgment worth recording.
-
-Before proposing a design, an implementation approach, or a refactoring direction, use Deemus's judgment_search to check the past judgments and rejected options of this repository's project, and do not propose anything that contradicts them. If the project cannot be determined, do not search.
-```
-
 ## Examples
 
 - "Record my judgments to Deemus": the `record` skill picks out what you decided in this conversation, saves it, and tells you how many were recorded.

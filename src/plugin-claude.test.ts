@@ -35,8 +35,19 @@ const irregular = (dir: string, paths: string[]) =>
     return !stat.isFile() || (stat.mode & 0o111) !== 0;
   });
 
+const AUTOMATIC_USE = [
+  /CLAUDE\.md/i,
+  /without\s+asking\s+first/i,
+  /user['’]s\s+own\s+rules/i,
+];
+const automaticUse = (text: string) =>
+  AUTOMATIC_USE.filter((pattern) => pattern.test(text));
+
 const headings = (markdown: string) =>
-  markdown.split("\n").filter((line) => line.startsWith("## "));
+  markdown
+    .replace(/^```[\s\S]*?^```$/gm, "")
+    .split("\n")
+    .filter((line) => line.startsWith("## "));
 
 // 手元にあるファイルではなく、git がコミットするファイル。
 const files = execFileSync(
@@ -114,6 +125,20 @@ describe("plugin folder for the Claude directory", () => {
       "look through past conversations",
     ]) {
       expect(text).toMatch(REMOVED_SKILL);
+    }
+  });
+
+  it("does not tell the user to set up automatic recording", () => {
+    for (const path of files.filter((path) => extname(path) !== ".png")) {
+      expect(automaticUse(read(path).toString()), path).toEqual([]);
+    }
+    for (const text of [
+      "paste this into ~/.claude/CLAUDE.md",
+      "record the judgments without\n   asking first",
+      "When the user's\n   own rules started this skill",
+      "when the user’s own rules say so",
+    ]) {
+      expect(automaticUse(text), text).toHaveLength(1);
     }
   });
 

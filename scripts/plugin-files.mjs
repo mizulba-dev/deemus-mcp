@@ -20,14 +20,22 @@ export function applyEdits(text, edits) {
   }, text);
 }
 
-export function pluginFiles(edits, icon = "assets/icon.png") {
+export function pluginFiles(
+  edits,
+  { icon = "assets/icon.png", skillEdits = {} } = {},
+) {
   return [
     ["LICENSE.txt", readFileSync(join(root, "LICENSE.txt"))],
     ["README.md", Buffer.from(applyEdits(read("README.md").toString(), edits))],
     [icon, read("assets/icon.png")],
     ...SKILLS.map((name) => {
       const path = `skills/${name}/SKILL.md`;
-      return [path, read(path)];
+      const source = read(path);
+      const edits = skillEdits[name];
+      return [
+        path,
+        edits ? Buffer.from(applyEdits(source.toString(), edits)) : source,
+      ];
     }),
   ];
 }

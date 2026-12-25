@@ -17,18 +17,23 @@ Add Deemus from the plugin directory in Claude, then connect it: sign in to Deem
 const README_EDITS = [
   [/## Install\n[\s\S]*?(?=## Record judgments\n)/, INSTALL],
   [/To record past Claude Code or Codex sessions,[^\n]*\n\n/, ""],
-  [
-    "### Record and look back automatically in Claude Code, Codex, and Antigravity",
-    "### Record and look back automatically in Claude Code",
-  ],
-  [
-    /Paste this into your global rules \([^\n]*\):/,
-    "If you want this, paste the following into your own `~/.claude/CLAUDE.md`. The plugin does not change that file.",
-  ],
+  [/### Record and look back automatically[\s\S]*?(?=## Examples\n)/, ""],
   [
     / The one bundled script, [^\n]*? like the rest of your conversation\./,
     " It contains no scripts: only instructions for Claude, this connection and an icon.",
   ],
+];
+
+const RECORD_EDITS = [
+  [
+    ", or when the user's own rules say to record judgments after a piece of work",
+    "",
+  ],
+  [
+    " When the user's own rules started this skill,\n   stop silently (the failure in step 5 is the one exception).",
+    "",
+  ],
+  [" Do this even when the user's own rules started this skill.", ""],
 ];
 
 export function buildFiles() {
@@ -54,7 +59,10 @@ export function buildFiles() {
       }),
     ],
     ["mcp/claude.json", read("mcp/claude.json")],
-    ...pluginFiles(README_EDITS, ICON),
+    ...pluginFiles(README_EDITS, {
+      icon: ICON,
+      skillEdits: { record: RECORD_EDITS },
+    }),
   ]);
 }
 
