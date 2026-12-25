@@ -46,6 +46,8 @@ export async function startHttpMcpServer(
   const configuredAllowedOrigins =
     options.allowedOrigins ??
     parseAllowedOrigins(process.env.MCP_ALLOWED_ORIGINS);
+  const openaiAppsChallengeToken =
+    process.env.OPENAI_APPS_CHALLENGE_TOKEN?.trim();
 
   const source = new StatusSource(
     options.serviceStatusUrl ?? process.env.SERVICE_STATUS_URL,
@@ -104,6 +106,16 @@ export async function startHttpMcpServer(
         location: `${apiOrigin}/.well-known/oauth-authorization-server`,
       });
       res.end();
+      return;
+    }
+
+    if (
+      openaiAppsChallengeToken &&
+      req.method === "GET" &&
+      requestUrl.pathname === "/.well-known/openai-apps-challenge"
+    ) {
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.end(openaiAppsChallengeToken);
       return;
     }
 

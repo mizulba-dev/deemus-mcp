@@ -769,6 +769,87 @@ describe("HTTP MCP server", () => {
   });
 });
 
+describe("OpenAI domain verification", () => {
+  const path = "/.well-known/openai-apps-challenge";
+  const stopped = { version: 1, maintenance: { stopped: true, ends_at: null } };
+  let api: MockApi;
+  let status: MockApi;
+  let server: HttpServer | undefined;
+
+  beforeEach(async () => {
+    vi.stubEnv("OPENAI_APPS_CHALLENGE_TOKEN", undefined);
+    api = await startMockApi();
+    status = await startMockApi();
+    status.respondWith(() => ({ body: stopped }));
+  });
+
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    const running = server;
+    server = undefined;
+    running?.closeAllConnections();
+    if (running)
+      await new Promise<void>((resolve) => running.close(() => resolve()));
+    await status.close();
+    await api.close();
+  });
+
+  async function start(serviceStatusUrl = "") {
+    server = await startHttpMcpServer({
+      apiUrl: api.url,
+      serviceStatusUrl,
+      host: "127.0.0.1",
+      port: 0,
+    });
+    return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  }
+
+  it("returns only the token as plain text", async () => {
+    vi.stubEnv("OPENAI_APPS_CHALLENGE_TOKEN", "example-token\n");
+    const response = await fetch(`${await start()}${path}`);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("text/plain");
+    expect(await response.text()).toBe("example-token");
+  });
+
+  it("answers without authentication, from any origin and during a stop", async () => {
+    vi.stubEnv("OPENAI_APPS_CHALLENGE_TOKEN", "example-token");
+    const base = await start(status.url);
+    const health = await (await fetch(`${base}/healthz`)).json();
+    expect(health.maintenance).toBe(true);
+
+    const response = await fetch(`${base}${path}`, {
+      headers: { origin: "https://other.example.test" },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("example-token");
+    expect(api.requests).toHaveLength(0);
+  });
+
+  it("returns 404 when the token is unset or blank", async () => {
+    for (const token of [undefined, "", " \n"]) {
+      vi.stubEnv("OPENAI_APPS_CHALLENGE_TOKEN", token);
+      const base = await start();
+      expect((await fetch(`${base}${path}`)).status).toBe(404);
+      server?.closeAllConnections();
+      await new Promise<void>((resolve) => server?.close(() => resolve()));
+      server = undefined;
+    }
+  });
+
+  it("returns 404 for other methods and nearby paths", async () => {
+    vi.stubEnv("OPENAI_APPS_CHALLENGE_TOKEN", "example-token");
+    const base = await start();
+
+    expect((await fetch(`${base}${path}`, { method: "POST" })).status).toBe(
+      404,
+    );
+    expect((await fetch(`${base}${path}/x`)).status).toBe(404);
+  });
+});
+
 describe("maintenance over HTTP", () => {
   const stopped = { version: 1, maintenance: { stopped: true, ends_at: null } };
   const message =
