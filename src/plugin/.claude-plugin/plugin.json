@@ -2,12 +2,13 @@
   "name": "deemus",
   "displayName": "Deemus",
   "description": "Deemus — keep the judgments you make when you work with AI, and show the ones you choose. Records what you decided, what you adopted from the AI, and what you delegated.",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "author": {
     "name": "mizulba"
   },
   "repository": "https://github.com/mizulba-dev/deemus-mcp",
   "license": "MIT",
   "mcpServers": "./mcp/claude.json",
-  "homepage": "https://deemus.app"
+  "homepage": "https://deemus.app",
+  "privacyPolicyUrl": "https://deemus.app/privacy"
 }

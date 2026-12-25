@@ -3,17 +3,25 @@
   "name": "deemus",
   "displayName": "Deemus",
   "description": "Deemus — keep the judgments you make when you work with AI, and show the ones you choose. Records what you decided, what you adopted from the AI, and what you delegated.",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "author": {
-    "name": "mizulba"
+    "name": "mizulba",
+    "url": "https://deemus.app"
   },
   "homepage": "https://deemus.app",
   "repository": "https://github.com/mizulba-dev/deemus-mcp",
   "license": "MIT",
-  "logo": "assets/icon.svg",
+  "logo": "assets/icon.png",
   "suggestedPrompts": [
     "Record my judgments to Deemus",
     "Set the scope of my judgments in Deemus",
     "Sum up my work principles in Deemus"
+  ],
+  "keywords": [
+    "deemus",
+    "judgments",
+    "decisions",
+    "decision-log",
+    "ai-collaboration"
   ]
 }

@@ -58,4 +58,24 @@ When you finish a piece of work (a feature, a fix, or something the user decided
 Before proposing a design, an implementation approach, or a refactoring direction, use Deemus's judgment_search to check the past judgments and rejected options of this repository's project, and do not propose anything that contradicts them. If the project cannot be determined, do not search.
 ```
 
-Records are saved privately. Nothing is shown to others until you choose to publish it in Deemus.
+## Examples
+
+- "Record my judgments to Deemus": the `record` skill picks out what you decided in this conversation, saves it, and tells you how many were recorded.
+- "What did I decide about session storage in this project?": the AI searches your past judgments, including the options you rejected.
+- "Sum up my work principles in Deemus": the `work-principles` skill proposes criteria backed by your recorded judgments.
+
+## Data and privacy
+
+- **What runs.** The plugin has no hooks and starts nothing in the background. The only MCP server it connects to is `https://mcp.deemus.app/mcp`, and signing in opens Deemus in your browser. The one bundled script, `skills/import/references/prep.mjs`, runs only when you import past sessions. It reads the session files you choose on your machine, writes no files and makes no network requests. Its output, the condensed conversation with strings that look like keys replaced, goes to your AI client, and the client's provider processes it like the rest of your conversation.
+- **What is sent to Deemus.** When a Deemus tool is called, your AI client sends the content of that call. For a judgment, the AI writes a summary: for example its title, the situation, the options, what you decided or asked for, what the AI proposed or decided, the reasons, what you checked and the outcome. It also sends up to three short quotes of your own words, the project (repository) and workstream names and summaries, skill names, the date, and the client name and session ID. The plugin does not upload your source files or full conversation logs. The skills tell the AI to leave out keys, tokens, passwords, email addresses and the names of people and customers.
+- **Who can see it.** Records are saved privately. Nothing is shown to others until you choose to publish it in Deemus.
+- **Your control.** You can edit, delete and export your records, disconnect a client, or delete your account in Deemus.
+
+See the [Privacy Policy](https://deemus.app/privacy) for how data is used, shared and retained.
+
+## Troubleshooting and support
+
+- **The tools do not appear, or a call fails with `unauthorized`:** sign in to Deemus again from your client's plugin or MCP settings, then start a new conversation.
+- **The AI asks which project to use:** name the project. You can also ask the AI to add the repository name to that project so it is matched next time.
+
+For questions, or to report a security issue, write to [info@deemus.app](mailto:info@deemus.app). Do not include passwords, tokens or private records.
