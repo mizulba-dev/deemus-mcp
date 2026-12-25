@@ -30,6 +30,21 @@ Ask the AI to "suggest what to show on my page in Deemus". The `publish-prep` sk
 - "What did I decide about session storage in this project?": the AI searches your past judgments, including the options you rejected.
 - "Sum up my work principles in Deemus": the `work-principles` skill proposes criteria backed by your recorded judgments.
 
+## What the tools can do
+
+The tools of the Deemus MCP server act on your own Deemus account. Besides reading your records, they can:
+
+- **Create and update** projects, workstreams, judgments, skills and work principles, including adopting a proposed principle, and save suggestions of what to show. An update replaces the previous value, and new suggestions replace the ones you have not decided on.
+- **Delete** a project that has no judgments, together with its workstreams (`project_delete`), or a work principle (`work_principles_discard`).
+- **Merge** projects, workstreams or skills (`project_merge`, `workstream_merge`, `skill_merge`). The one merged into the other is deleted.
+- **Discard** a judgment (`judgment_discard`), or remove a suggested skill name from your judgments (`skill_suggestion_discard`).
+
+Deleting, merging and discarding cannot be undone. The tool descriptions tell the AI to do these only when you have asked or decided.
+
+**Your public page.** No tool publishes or updates your page, and `publish_suggest` only saves private suggestions. Changes made with the tools reach the page only when you next update it in Deemus. That includes edits, merges, discards and deletions of things already on it. Moving a judgment marked to show into another project, or merging a shown project into one that is not shown, also sets the destination project to be shown.
+
+No tool makes payments, sends email or messages to anyone, or changes account access or permissions.
+
 ## Data and privacy
 
 - **What runs.** The plugin has no hooks and starts nothing in the background. The only MCP server it connects to is `https://mcp.deemus.app/mcp`, and signing in opens Deemus in your browser. It contains no scripts: only instructions for the AI, this connection and an icon.
