@@ -40,7 +40,7 @@ const annotationCases = [
     name: "skill_update",
     readOnly: false,
     idempotent: true,
-    destructive: false,
+    destructive: true,
   },
   {
     name: "skill_merge",
@@ -58,7 +58,7 @@ const annotationCases = [
     name: "project_update",
     readOnly: false,
     idempotent: true,
-    destructive: false,
+    destructive: true,
   },
   {
     name: "project_delete",
@@ -70,7 +70,7 @@ const annotationCases = [
     name: "workstream_update",
     readOnly: false,
     idempotent: true,
-    destructive: false,
+    destructive: true,
   },
   {
     name: "workstream_merge",
@@ -82,7 +82,7 @@ const annotationCases = [
     name: "workstream_scope_set",
     readOnly: false,
     idempotent: true,
-    destructive: false,
+    destructive: true,
   },
   {
     name: "judgment_get",
@@ -104,7 +104,7 @@ const annotationCases = [
   },
   {
     name: "project_context",
-    readOnly: true,
+    readOnly: false,
     idempotent: true,
     destructive: false,
   },
@@ -117,7 +117,7 @@ const annotationCases = [
   {
     name: "judgment_add",
     readOnly: false,
-    idempotent: true,
+    idempotent: false,
     destructive: false,
   },
   {
@@ -148,7 +148,7 @@ const annotationCases = [
     name: "judgment_scope_set",
     readOnly: false,
     idempotent: true,
-    destructive: false,
+    destructive: true,
   },
   {
     name: "work_principles_context",
@@ -172,7 +172,7 @@ const annotationCases = [
     name: "work_principles_adopt",
     readOnly: false,
     idempotent: false,
-    destructive: false,
+    destructive: true,
   },
   {
     name: "work_principles_discard",
@@ -190,7 +190,7 @@ const annotationCases = [
     name: "publish_suggest",
     readOnly: false,
     idempotent: false,
-    destructive: false,
+    destructive: true,
   },
   {
     name: "publish_page_get",

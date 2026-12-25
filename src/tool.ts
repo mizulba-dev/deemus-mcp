@@ -50,7 +50,6 @@ import type { ToolDefinition, ToolHandler } from "./schemas/tool.js";
 
 const READ_ONLY_TOOLS = new Set([
   "project_list",
-  "project_context",
   "judgment_search",
   "judgment_get",
   "judgment_scope_list",
@@ -60,18 +59,26 @@ const READ_ONLY_TOOLS = new Set([
   "publish_page_get",
 ]);
 const DESTRUCTIVE_TOOLS = new Set<string>([
+  "project_update",
   "project_merge",
   "project_delete",
+  "workstream_update",
   "workstream_merge",
+  "workstream_scope_set",
+  "skill_update",
   "skill_merge",
   "skill_suggestion_discard",
   "judgment_update",
   "judgment_discard",
+  "judgment_scope_set",
   "work_principles_update",
+  "work_principles_adopt",
   "work_principles_discard",
+  "publish_suggest",
 ]);
 const IDEMPOTENT_TOOLS = new Set([
   "project_create",
+  "project_context",
   "project_update",
   "project_delete",
   "workstream_update",
@@ -79,7 +86,6 @@ const IDEMPOTENT_TOOLS = new Set([
   "skill_add",
   "skill_update",
   "skill_suggestion_discard",
-  "judgment_add",
   "judgment_update",
   "judgment_discard",
   "judgment_scope_set",
