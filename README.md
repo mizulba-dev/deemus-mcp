@@ -67,6 +67,8 @@ During maintenance, `GET /healthz` returns 200 with `maintenance: true`. Clients
 
 The plugin lives in `src/plugin`, and the marketplace definition in `.claude-plugin/marketplace.json`. Antigravity reads `src/plugin/.antigravity-plugin/plugin.json` and `src/plugin/mcp_config.json`. See `src/plugin/README.md`.
 
+`src/plugin-claude` is the version for the Claude plugin directory. It is generated from `src/plugin`: edit the files there, then run `npm run build:plugin-claude`.
+
 ## License
 
 MIT
