@@ -126,7 +126,25 @@ describe("plugin folder for the Claude directory", () => {
       },
     });
     expect(manifest).not.toHaveProperty("hooks");
-    expect(files).toContain(manifest.icon.replace("./", ""));
+  });
+
+  it("fills in the listing fields and keeps the icon next to the manifest", () => {
+    const manifest = JSON.parse(read(".claude-plugin/plugin.json").toString());
+    const source = join(dirname(target), "plugin");
+    const antigravity = JSON.parse(
+      readFileSync(join(source, ".antigravity-plugin/plugin.json"), "utf8"),
+    );
+    expect(manifest.keywords).toEqual(antigravity.keywords);
+    expect(manifest.supportUrl).toBe("https://deemus.app/contact");
+    expect(manifest.icon).toBe("./.claude-plugin/icon.png");
+    expect(files.filter((path) => extname(path) === ".png")).toEqual([
+      ".claude-plugin/icon.png",
+    ]);
+    expect(
+      read(".claude-plugin/icon.png").equals(
+        readFileSync(join(source, "assets/icon.png")),
+      ),
+    ).toBe(true);
   });
 });
 
