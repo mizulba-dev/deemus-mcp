@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildFiles } from "../scripts/build-plugin-openai.mjs";
+import { automaticUse } from "./testing/automatic-use.js";
 
 const recording = new URL(randomUUID(), "https://example.invalid").href;
 const cases = (n: number) =>
@@ -76,15 +77,17 @@ describe("OpenAI submission ZIP", () => {
       .match(/^[-dl]\S{9}/gm);
     expect(modes).toEqual(paths.map(() => "-rw-------"));
     const read = (path: string) => unzip("-p", zip, path);
+    const source = (path: string) => {
+      if (path === "LICENSE.txt") return path;
+      const dir =
+        path === "skills/record/SKILL.md" ? "plugin-claude" : "plugin";
+      return join("src", dir, path);
+    };
     for (const path of [...skills, "assets/icon.png", "LICENSE.txt"]) {
-      expect(
-        read(path).equals(
-          readFileSync(
-            path === "LICENSE.txt" ? path : join("src/plugin", path),
-          ),
-        ),
-        path,
-      ).toBe(true);
+      expect(read(path).equals(readFileSync(source(path))), path).toBe(true);
+    }
+    for (const path of paths.filter((path) => !path.endsWith(".png"))) {
+      expect(automaticUse(read(path).toString()), path).toEqual([]);
     }
     expect(read("README.md").toString()).not.toMatch(
       /\bimport\b|prep\.mjs|session files/i,

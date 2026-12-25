@@ -8,6 +8,18 @@ export const json = (value) =>
 
 const SKILLS = ["publish-prep", "record", "scope", "work-principles"];
 
+const RECORD_EDITS = [
+  [
+    ", or when the user's own rules say to record judgments after a piece of work",
+    "",
+  ],
+  [
+    " When the user's own rules started this skill,\n   stop silently (the failure in step 5 is the one exception).",
+    "",
+  ],
+  [" Do this even when the user's own rules started this skill.", ""],
+];
+
 export function applyEdits(text, edits) {
   return edits.reduce((result, [from, to]) => {
     const count =
@@ -20,10 +32,7 @@ export function applyEdits(text, edits) {
   }, text);
 }
 
-export function pluginFiles(
-  edits,
-  { icon = "assets/icon.png", skillEdits = {} } = {},
-) {
+export function pluginFiles(edits, { icon = "assets/icon.png" } = {}) {
   return [
     ["LICENSE.txt", readFileSync(join(root, "LICENSE.txt"))],
     ["README.md", Buffer.from(applyEdits(read("README.md").toString(), edits))],
@@ -31,10 +40,11 @@ export function pluginFiles(
     ...SKILLS.map((name) => {
       const path = `skills/${name}/SKILL.md`;
       const source = read(path);
-      const edits = skillEdits[name];
       return [
         path,
-        edits ? Buffer.from(applyEdits(source.toString(), edits)) : source,
+        name === "record"
+          ? Buffer.from(applyEdits(source.toString(), RECORD_EDITS))
+          : source,
       ];
     }),
   ];

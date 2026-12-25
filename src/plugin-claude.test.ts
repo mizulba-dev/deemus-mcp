@@ -16,6 +16,7 @@ import {
   buildFiles,
   target,
 } from "../scripts/build-plugin-claude.mjs";
+import { automaticUse } from "./testing/automatic-use.js";
 
 const ALLOWED_EXTENSIONS = [".md", ".txt", ".json", ".png"];
 const LOADED_AS_INSTRUCTIONS = ["CLAUDE.md", "CLAUDE.local.md", "AGENTS.md"];
@@ -34,14 +35,6 @@ const irregular = (dir: string, paths: string[]) =>
     const stat = lstatSync(join(dir, path));
     return !stat.isFile() || (stat.mode & 0o111) !== 0;
   });
-
-const AUTOMATIC_USE = [
-  /CLAUDE\.md/i,
-  /without\s+asking\s+first/i,
-  /user['’]s\s+own\s+rules/i,
-];
-const automaticUse = (text: string) =>
-  AUTOMATIC_USE.filter((pattern) => pattern.test(text));
 
 const headings = (markdown: string) =>
   markdown

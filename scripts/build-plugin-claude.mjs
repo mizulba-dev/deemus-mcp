@@ -24,18 +24,6 @@ const README_EDITS = [
   ],
 ];
 
-const RECORD_EDITS = [
-  [
-    ", or when the user's own rules say to record judgments after a piece of work",
-    "",
-  ],
-  [
-    " When the user's own rules started this skill,\n   stop silently (the failure in step 5 is the one exception).",
-    "",
-  ],
-  [" Do this even when the user's own rules started this skill.", ""],
-];
-
 export function buildFiles() {
   const manifest = JSON.parse(read(".claude-plugin/plugin.json"));
 
@@ -59,10 +47,7 @@ export function buildFiles() {
       }),
     ],
     ["mcp/claude.json", read("mcp/claude.json")],
-    ...pluginFiles(README_EDITS, {
-      icon: ICON,
-      skillEdits: { record: RECORD_EDITS },
-    }),
+    ...pluginFiles(README_EDITS, { icon: ICON }),
   ]);
 }
 
