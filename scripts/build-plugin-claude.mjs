@@ -1,12 +1,10 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { json, pluginFiles, read, root } from "./plugin-files.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const source = join(root, "src/plugin");
+export { applyEdits } from "./plugin-files.mjs";
 export const target = join(root, "src/plugin-claude");
-
-const SKILLS = ["publish-prep", "record", "scope", "work-principles"];
 
 const INSTALL = `## Install
 
@@ -31,21 +29,7 @@ const README_EDITS = [
   ],
 ];
 
-export function applyEdits(text, edits) {
-  return edits.reduce((result, [from, to]) => {
-    const count =
-      typeof from === "string"
-        ? result.split(from).length - 1
-        : [...result.matchAll(new RegExp(from.source, "g"))].length;
-    if (count !== 1)
-      throw new Error(`expected exactly one match for ${from}, got ${count}`);
-    return result.replace(from, () => to);
-  }, text);
-}
-
 export function buildFiles() {
-  const read = (path) => readFileSync(join(source, path));
-  const json = (value) => Buffer.from(`${JSON.stringify(value, null, 2)}\n`);
   const manifest = JSON.parse(read(".claude-plugin/plugin.json"));
 
   return new Map([
@@ -60,16 +44,7 @@ export function buildFiles() {
       }),
     ],
     ["mcp/claude.json", read("mcp/claude.json")],
-    ["LICENSE.txt", readFileSync(join(root, "LICENSE.txt"))],
-    [
-      "README.md",
-      Buffer.from(applyEdits(read("README.md").toString(), README_EDITS)),
-    ],
-    ["assets/icon.png", read("assets/icon.png")],
-    ...SKILLS.map((name) => {
-      const path = `skills/${name}/SKILL.md`;
-      return [path, read(path)];
-    }),
+    ...pluginFiles(README_EDITS),
   ]);
 }
 

@@ -72,3 +72,24 @@ The plugin lives in `src/plugin`, and the marketplace definition in `.claude-plu
 ## License
 
 MIT
+
+## Build the OpenAI submission ZIP
+
+Use Node.js and Info-ZIP (`zip` to build, `unzip` for tests). Keep the submission JSON outside the repository. Supply these fields only:
+
+| Field                 | Value                                                                                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `shortDescription`    | One line, up to 30 characters                                                                                                             |
+| `longDescription`     | Up to 4,000 characters                                                                                                                    |
+| `defaultPrompt`       | Three distinct single-line strings, up to 128 characters each, without server mentions                                                    |
+| `test_cases.positive` | Five objects with `description` (up to 4,000 characters), `prompt`, `tools_triggered` (a comma-separated string), and `expected_behavior` |
+| `test_cases.negative` | Three objects with `description` (include the reason and expected response) and `prompt`                                                  |
+| `release_notes`       | Changes in this version                                                                                                                   |
+
+All text fields must be nonempty. Set `DEEMUS_DEMO_RECORDING_URL` privately in the environment to the HTTPS walkthrough link. Enter reviewer credentials and login instructions only in the dashboard's **Review details**. Keep secrets out of the input text.
+
+```sh
+npm run build:plugin-openai -- /path/to/submission.json
+```
+
+The command builds the Codex format with `.codex-plugin/plugin.json` and `.mcp.json` at the expected paths and prints the ZIP path. Its sibling `plugin/` contains the unpacked files. Both contain the recording link. Keep them private and remove the temporary directory after use. See [submission](https://developers.openai.com/plugins/deploy/submission) and [validation errors](https://developers.openai.com/plugins/deploy/submission-errors).
