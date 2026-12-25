@@ -30,10 +30,13 @@ export const workPrinciplesProposeTool: ToolHandler = {
             properties: {
               title: {
                 type: "string",
+                minLength: 1,
+                maxLength: 80,
                 description: "The criterion in one line, 1-80 characters.",
               },
               body: {
                 type: "string",
+                maxLength: 600,
                 description:
                   "A short explanation of the criterion, up to 600 characters. Optional.",
               },
@@ -41,7 +44,7 @@ export const workPrinciplesProposeTool: ToolHandler = {
                 type: "array",
                 minItems: 2,
                 maxItems: 10,
-                items: { type: "integer" },
+                items: { type: "integer", minimum: 1 },
                 description:
                   "Ids of 2 to 10 judgments from work_principles_context that show this criterion.",
               },

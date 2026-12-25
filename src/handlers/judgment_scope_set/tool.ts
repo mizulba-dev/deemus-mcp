@@ -23,6 +23,7 @@ export const judgmentScopeSetTool: ToolHandler = {
             properties: {
               judgment_id: {
                 type: "integer",
+                minimum: 1,
                 description: "Id from judgment_scope_list.",
               },
               scope: SCOPE_PROPERTY,

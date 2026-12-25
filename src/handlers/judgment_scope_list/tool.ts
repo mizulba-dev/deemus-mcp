@@ -13,15 +13,20 @@ export const judgmentScopeListTool: ToolHandler = {
       properties: {
         project_id: {
           type: "integer",
+          minimum: 1,
           description: "Project id from project_list.",
         },
         before_id: {
           type: "integer",
+          minimum: 1,
           description:
             "next_before_id from the previous call. Leave it out for the newest.",
         },
         limit: {
           type: "integer",
+          minimum: 1,
+          maximum: 100,
+          default: 50,
           description: "Number of judgments, 1-100. Default 50.",
         },
       },

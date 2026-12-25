@@ -28,31 +28,108 @@ export const WORKSTREAM_SCOPE_PROPERTY = {
   description: WORKSTREAM_SCOPE_DESCRIPTION,
 };
 
+export const SKILL_NAME_PROPERTIES = {
+  tech: {
+    type: "array",
+    items: { type: "string" },
+    description:
+      "Technology names. A name that is not in the list is kept as a suggestion, up to 10 per judgment; names over 40 characters and further new names are ignored.",
+  },
+  domain: {
+    type: "array",
+    items: { type: "string" },
+    description: "Domain names. A name that is not in the list is ignored.",
+  },
+};
+
 export const DETAIL_PROPERTIES = {
-  situation: { type: "string" },
+  situation: {
+    type: "string",
+    maxLength: 2000,
+    description:
+      "self, adopted: what the situation was and what had to be decided.",
+  },
   options: {
     type: "array",
+    maxItems: 6,
+    description: "self: the options that were weighed.",
     items: {
       type: "object",
       properties: {
-        label: { type: "string" },
-        by_ai: { type: "boolean" },
-        adopted: { type: "boolean" },
+        label: {
+          type: "string",
+          minLength: 1,
+          maxLength: 300,
+          description: "The option in short.",
+        },
+        by_ai: {
+          type: "boolean",
+          description: "true when the AI proposed the option.",
+        },
+        adopted: {
+          type: "boolean",
+          description: "true for the option the user chose.",
+        },
       },
       required: ["label"],
     },
   },
-  decision: { type: "string" },
-  reason: { type: "string" },
-  hard_part: { type: "string" },
-  ai_proposal: { type: "string" },
-  ai_reason: { type: "string" },
-  own_reason: { type: "string" },
-  request: { type: "string" },
-  why_needed: { type: "string" },
-  conditions: { type: "string" },
-  verified: { type: "string" },
-  ai_decisions: { type: "array", items: { type: "string" } },
+  decision: {
+    type: "string",
+    maxLength: 2000,
+    description: "self: what the user decided.",
+  },
+  reason: {
+    type: "string",
+    maxLength: 2000,
+    description: "self: the reason the user gave.",
+  },
+  hard_part: {
+    type: "string",
+    maxLength: 2000,
+    description: "self: what made the decision hard.",
+  },
+  ai_proposal: {
+    type: "string",
+    maxLength: 2000,
+    description: "adopted: what the AI proposed and the user accepted.",
+  },
+  ai_reason: {
+    type: "string",
+    maxLength: 2000,
+    description: "adopted: the reason the AI gave.",
+  },
+  own_reason: {
+    type: "string",
+    maxLength: 2000,
+    description: "adopted: the reason the user gave for accepting it.",
+  },
+  request: {
+    type: "string",
+    maxLength: 2000,
+    description: "delegated: what the user asked the AI to do.",
+  },
+  why_needed: {
+    type: "string",
+    maxLength: 2000,
+    description: "delegated: why the user needed it.",
+  },
+  conditions: {
+    type: "string",
+    maxLength: 2000,
+    description: "delegated: the conditions the user set.",
+  },
+  verified: {
+    type: "string",
+    maxLength: 2000,
+    description: "delegated: what the user checked in the result.",
+  },
+  ai_decisions: {
+    type: "array",
+    maxItems: 10,
+    items: { type: "string", minLength: 1, maxLength: 300 },
+    description: "delegated: the choices the AI made on its own.",
+  },
 };
 
 export const judgmentAddTool: ToolHandler = {
@@ -80,13 +157,14 @@ export const judgmentAddTool: ToolHandler = {
       "Set scope on each judgment: direction when it still holds after the work is done and shapes later implementation or the product (mechanisms, data design, screen structure, pricing/limits, publishing, or design findings from technical spikes or prototypes), local when it was a choice for that piece of work only or small polish that does not set a design policy or screen structure (single wording change, one-screen color tweak, showing or hiding a single label or badge); if unsure, direction. " +
       "When the user reverses an earlier judgment, find it with judgment_search and put its id in supersedes of the new judgment; the saved result lists superseded_ids. " +
       "When the response has maintenance_notice, tell the user in one line about the scheduled maintenance. " +
-      "When the response has work_principles_hint, tell the user in one line that Deemus can sum up their work principles. " +
+      "When the response has work_principles_hint, do not mention it unless the user asked about summing up their work principles; if they did, tell them in one line that Deemus can do it. " +
       "Results are independent per judgment: saved, needs_workstream_choice or invalid (see errors). Sending the same session_id and title again does not create a duplicate, even after the judgment was retitled or discarded (the title it was first recorded with is compared). Duplicates are found across all of the user's projects, so a duplicate may come back with a workstream of another project: do not reuse that workstream id in this project. A duplicate of a judgment the user discarded comes back with discarded=true: leave it, and do not update or link it. daily_remaining is how many more judgments can be recorded in the rolling 24 hours; when none are left the call fails with rate_limited and retry_at, the time (UTC) when the next one can be recorded. The call also fails with read_only when only reading is allowed; sending it again does not solve that.",
     inputSchema: {
       type: "object",
       properties: {
         project_id: {
           type: "integer",
+          minimum: 1,
           description: "Project id from project_list or project_create.",
         },
         source: {
@@ -96,11 +174,13 @@ export const judgmentAddTool: ToolHandler = {
           properties: {
             tool: {
               type: "string",
+              maxLength: 40,
               description:
                 "Name of the work environment, e.g. claude-code (up to 40 characters).",
             },
             session_id: {
               type: "string",
+              maxLength: 100,
               description:
                 "Session identifier (up to 100 characters). Optional.",
             },
@@ -117,6 +197,8 @@ export const judgmentAddTool: ToolHandler = {
             properties: {
               title: {
                 type: "string",
+                minLength: 1,
+                maxLength: 80,
                 description: "Short title of the judgment, 1-80 characters.",
               },
               involvement: {
@@ -132,51 +214,67 @@ export const judgmentAddTool: ToolHandler = {
               },
               outcome: {
                 type: "string",
+                maxLength: 2000,
                 description:
                   "What came of it, up to 2000 characters. Optional.",
               },
               evidence: {
                 type: "array",
                 maxItems: 3,
-                items: { type: "string" },
+                items: { type: "string", minLength: 1, maxLength: 200 },
                 description:
                   "Up to 3 short quotes from the record that support the judgment, each 1-200 characters. Optional.",
               },
               decided_on: {
                 type: "string",
+                pattern:
+                  "^$|^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
                 description: "Date of the judgment as YYYY-MM-DD. Optional.",
               },
               skills: {
                 type: "object",
                 description:
                   "Skill names, matched exactly against the names returned by project_context. Optional.",
-                properties: {
-                  tech: { type: "array", items: { type: "string" } },
-                  domain: { type: "array", items: { type: "string" } },
-                },
+                properties: SKILL_NAME_PROPERTIES,
               },
               scope: SCOPE_PROPERTY,
               supersedes: {
                 type: "array",
                 maxItems: 10,
-                items: { type: "integer" },
+                items: { type: "integer", minimum: 1 },
                 description:
                   "Ids of earlier judgments of the same project that this judgment replaces because the user reversed them. Find them with judgment_search. Optional.",
               },
               workstream: {
                 type: "object",
                 description:
-                  "Either {id} of an existing workstream from project_context, or {name, summary?, create_new?, scope?} for a workstream that is not in the list. " +
+                  "Either id or name is required: {id} of an existing workstream from project_context, or {name, summary?, create_new?, scope?} for a workstream that is not in the list. " +
                   "summary is a one-sentence description of the workstream. create_new=true forces a new workstream even when similar ones exist. " +
                   "scope (major or minor) is applied only when a new workstream is created.",
                 properties: {
-                  id: { type: "integer" },
-                  name: { type: "string", description: "1-80 characters." },
+                  id: {
+                    type: "integer",
+                    minimum: 0,
+                    description:
+                      "Id of an existing workstream of this project. When it is given, the other fields are not used. 0 is the same as leaving it out.",
+                  },
+                  name: {
+                    type: "string",
+                    maxLength: 80,
+                    description:
+                      "Name of the workstream, 1-80 characters. Required when id is not given.",
+                  },
                   summary: {
                     type: "string",
-                    description: "Up to 200 characters.",
+                    maxLength: 200,
+                    description:
+                      "One-sentence description of a new workstream, up to 200 characters.",
                   },
-                  create_new: { type: "boolean" },
+                  create_new: {
+                    type: "boolean",
+                    description:
+                      "true creates a new workstream even when similar ones exist.",
+                  },
                   scope: WORKSTREAM_SCOPE_PROPERTY,
                 },
               },

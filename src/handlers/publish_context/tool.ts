@@ -21,6 +21,7 @@ export const publishContextTool: ToolHandler = {
       properties: {
         project_id: {
           type: "integer",
+          minimum: 1,
           description:
             "Project id from the projects list. Returns only the judgments of that project. Leave it out for all projects.",
         },
@@ -32,6 +33,7 @@ export const publishContextTool: ToolHandler = {
         },
         before_id: {
           type: "integer",
+          minimum: 1,
           description:
             "next_before_id from the previous call. Returns the judgments older than that one. Leave it out for the newest.",
         },

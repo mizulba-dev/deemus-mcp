@@ -14,6 +14,7 @@ export const projectContextTool: ToolHandler = {
       properties: {
         project_id: {
           type: "integer",
+          minimum: 1,
           description: "Project id from project_list or project_create.",
         },
       },

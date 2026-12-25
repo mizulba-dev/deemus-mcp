@@ -13,10 +13,12 @@ export const workstreamMergeTool: ToolHandler = {
       properties: {
         workstream_id: {
           type: "integer",
+          minimum: 1,
           description: "Id of the workstream to merge and delete.",
         },
         into_workstream_id: {
           type: "integer",
+          minimum: 1,
           description: "Id of the workstream that remains.",
         },
       },

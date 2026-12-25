@@ -15,11 +15,13 @@ export const projectMergeTool: ToolHandler = {
       properties: {
         project_id: {
           type: "integer",
+          minimum: 1,
           description:
             "Id of the project to merge and delete, from project_list.",
         },
         into_project_id: {
           type: "integer",
+          minimum: 1,
           description: "Id of the project that remains, from project_list.",
         },
       },

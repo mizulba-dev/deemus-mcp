@@ -14,6 +14,7 @@ export const judgmentDiscardTool: ToolHandler = {
       properties: {
         judgment_id: {
           type: "integer",
+          minimum: 1,
           description: "Id of the judgment to discard.",
         },
       },

@@ -271,7 +271,7 @@ describe("tool definitions", () => {
       "one judgment for the whole task, with the AI's choices in ai_decisions",
       "never the AI's",
       "send only judgments made since the last call",
-      "work_principles_hint",
+      "When the response has work_principles_hint, do not mention it unless the user asked about summing up their work principles",
       "maintenance_notice",
     ]) {
       expect(description).toContain(phrase);
@@ -500,8 +500,8 @@ describe("tool definitions", () => {
   it("describes judgment_search and judgment_update", () => {
     const search = byName("judgment_search").definition.description;
     for (const phrase of [
-      "automatically only when you work inside a repository",
-      "before you propose a design",
+      "Use this when the user asks what they decided or rejected before, or asks you to design, plan or refactor something in a repository",
+      "search the earlier decisions before you propose",
       "repo_names",
       "do not search",
       "do not ask the user",
@@ -513,6 +513,7 @@ describe("tool definitions", () => {
     ]) {
       expect(search).toContain(phrase);
     }
+    expect(search).not.toContain("automatically");
     const update = byName("judgment_update").definition.description;
     for (const phrase of [
       "never fill outcome or reason in by guessing",
@@ -525,6 +526,15 @@ describe("tool definitions", () => {
       "send null to undo it",
     ]) {
       expect(update).toContain(phrase);
+    }
+    const { detail } = byName("judgment_update").definition.inputSchema
+      .properties as {
+      detail: { properties: Record<string, { description: string }> };
+    };
+    for (const key of ["reason", "own_reason"]) {
+      expect(detail.properties[key].description, key).toContain(
+        "Rejected here",
+      );
     }
     expect(byName("judgment_add").definition.description).toContain(
       "judgment_search",
@@ -758,7 +768,12 @@ describe("validateArgs", () => {
 
   it("does not mention plans, prices, payments or URLs in any tool definition", () => {
     for (const tool of tools) {
-      expect(JSON.stringify(tool.definition)).not.toMatch(BILLING_WORDS);
+      expect(
+        JSON.stringify(tool.definition).replace(
+          "asks you to design, plan or refactor something",
+          "",
+        ),
+      ).not.toMatch(BILLING_WORDS);
     }
   });
 

@@ -24,6 +24,7 @@ export const workstreamScopeSetTool: ToolHandler = {
             properties: {
               workstream_id: {
                 type: "integer",
+                minimum: 1,
                 description: "Id from project_context.",
               },
               scope: WORKSTREAM_SCOPE_PROPERTY,

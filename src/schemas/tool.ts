@@ -8,11 +8,17 @@ export interface ToolAnnotations {
   openWorldHint?: boolean;
 }
 
+export interface SecurityScheme {
+  type: "oauth2";
+  scopes: string[];
+}
+
 export interface ToolDefinition {
   name: string;
   title?: string;
   description: string;
   annotations?: ToolAnnotations;
+  securitySchemes?: SecurityScheme[];
   _meta?: Record<string, unknown>;
   inputSchema: {
     type: "object";

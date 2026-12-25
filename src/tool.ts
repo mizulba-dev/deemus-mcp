@@ -46,7 +46,11 @@ import {
   maintenanceFailure,
   ok,
 } from "./handlers/common.js";
-import type { ToolDefinition, ToolHandler } from "./schemas/tool.js";
+import type {
+  SecurityScheme,
+  ToolDefinition,
+  ToolHandler,
+} from "./schemas/tool.js";
 
 const READ_ONLY_TOOLS = new Set([
   "project_list",
@@ -58,6 +62,8 @@ const READ_ONLY_TOOLS = new Set([
   "publish_context",
   "publish_page_get",
 ]);
+// API が deemus.read で受け付けるツール。readOnlyHint とは一致しない。
+const READ_SCOPE_TOOLS = new Set([...READ_ONLY_TOOLS, "project_context"]);
 const DESTRUCTIVE_TOOLS = new Set<string>([
   "project_update",
   "project_merge",
@@ -129,6 +135,12 @@ function withToolAnnotations(tool: ToolHandler): ToolHandler {
   const name = tool.definition.name;
   const readOnly = READ_ONLY_TOOLS.has(name);
   const title = TOOL_TITLES[name] ?? name;
+  const securitySchemes: SecurityScheme[] = [
+    {
+      type: "oauth2",
+      scopes: [READ_SCOPE_TOOLS.has(name) ? "deemus.read" : "deemus.write"],
+    },
+  ];
   return {
     ...tool,
     definition: {
@@ -141,6 +153,11 @@ function withToolAnnotations(tool: ToolHandler): ToolHandler {
         destructiveHint: readOnly ? false : DESTRUCTIVE_TOOLS.has(name),
         idempotentHint: readOnly || IDEMPOTENT_TOOLS.has(name),
         openWorldHint: false,
+      },
+      securitySchemes,
+      _meta: {
+        ...tool.definition._meta,
+        securitySchemes,
       },
     },
   };

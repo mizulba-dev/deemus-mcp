@@ -13,6 +13,7 @@ export const judgmentGetTool: ToolHandler = {
       properties: {
         judgment_id: {
           type: "integer",
+          minimum: 1,
           description: "Id of the judgment.",
         },
       },

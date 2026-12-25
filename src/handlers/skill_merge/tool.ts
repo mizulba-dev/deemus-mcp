@@ -12,10 +12,12 @@ export const skillMergeTool: ToolHandler = {
       properties: {
         skill_id: {
           type: "integer",
+          minimum: 1,
           description: "Id of the skill to merge and delete.",
         },
         into_skill_id: {
           type: "integer",
+          minimum: 1,
           description: "Id of the skill that remains.",
         },
       },

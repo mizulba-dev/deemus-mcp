@@ -15,6 +15,7 @@ export const workPrinciplesDiscardTool: ToolHandler = {
       properties: {
         principle_id: {
           type: "integer",
+          minimum: 1,
           description: "Id of the work principle to delete.",
         },
       },

@@ -15,14 +15,18 @@ export const workstreamUpdateTool: ToolHandler = {
       properties: {
         workstream_id: {
           type: "integer",
+          minimum: 1,
           description: "Id of the workstream.",
         },
         name: {
           type: "string",
+          minLength: 1,
+          maxLength: 80,
           description: "New name, 1-80 characters.",
         },
         summary: {
           type: "string",
+          maxLength: 200,
           description: "New one-sentence summary, up to 200 characters.",
         },
         scope: WORKSTREAM_SCOPE_PROPERTY,

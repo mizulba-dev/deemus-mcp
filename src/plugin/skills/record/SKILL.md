@@ -105,8 +105,9 @@ is not connected and stop. Do not write judgments anywhere else.
    new workstreams, technology names that were not in the project's skill
    list, judgments about another product that you did not record, and any
    judgment you could not record, and why. When the `judgment_add` response
-   has `work_principles_hint`, add one line saying Deemus can sum up the
-   user's work principles.
+   has `work_principles_hint`, do not mention it unless the user asked about
+   summing up their work principles; if they did, say in one line that
+   Deemus can do it.
 
 ## What counts as a judgment
 

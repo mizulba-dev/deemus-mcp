@@ -10,8 +10,17 @@ export const skillUpdateTool: ToolHandler = {
     inputSchema: {
       type: "object",
       properties: {
-        skill_id: { type: "integer", description: "Id of the skill." },
-        name: { type: "string", description: "New name, 1-40 characters." },
+        skill_id: {
+          type: "integer",
+          minimum: 1,
+          description: "Id of the skill.",
+        },
+        name: {
+          type: "string",
+          minLength: 1,
+          maxLength: 40,
+          description: "New name, 1-40 characters.",
+        },
         hidden: { type: "boolean", description: "true hides the skill." },
       },
       required: ["skill_id"],

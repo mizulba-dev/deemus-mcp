@@ -26,6 +26,7 @@ export const publishSuggestTool: ToolHandler = {
       properties: {
         project_id: {
           type: "integer",
+          minimum: 1,
           description:
             "Project id from publish_context. Every judgment and project in this call must belong to it, and only its undecided suggestions are replaced.",
         },
@@ -39,6 +40,7 @@ export const publishSuggestTool: ToolHandler = {
             properties: {
               id: {
                 type: "integer",
+                minimum: 1,
                 description: "Judgment id from publish_context.",
               },
               action: {
@@ -54,6 +56,8 @@ export const publishSuggestTool: ToolHandler = {
               },
               reason: {
                 type: "string",
+                minLength: 1,
+                maxLength: 200,
                 description:
                   "Why it is worth the action, 1-200 characters, from what the record says.",
               },
@@ -70,10 +74,13 @@ export const publishSuggestTool: ToolHandler = {
             properties: {
               id: {
                 type: "integer",
+                minimum: 1,
                 description: "Project id from publish_context.",
               },
               reason: {
                 type: "string",
+                minLength: 1,
+                maxLength: 200,
                 description:
                   "Why it is worth showing, 1-200 characters, from what the record says.",
               },

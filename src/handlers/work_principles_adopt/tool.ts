@@ -17,14 +17,18 @@ export const workPrinciplesAdoptTool: ToolHandler = {
       properties: {
         principle_id: {
           type: "integer",
+          minimum: 1,
           description: "Id of the candidate to adopt.",
         },
         title: {
           type: "string",
+          minLength: 1,
+          maxLength: 80,
           description: "New title, 1-80 characters. Optional.",
         },
         body: {
           type: "string",
+          maxLength: 600,
           description:
             "New body, up to 600 characters. An empty string clears it. Optional.",
         },

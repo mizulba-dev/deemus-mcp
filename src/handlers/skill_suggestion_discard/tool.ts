@@ -12,6 +12,7 @@ export const skillSuggestionDiscardTool: ToolHandler = {
       properties: {
         name: {
           type: "string",
+          minLength: 1,
           description: "The suggested name, exactly as skill_list shows it.",
         },
       },

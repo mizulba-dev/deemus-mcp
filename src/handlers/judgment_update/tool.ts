@@ -1,6 +1,15 @@
 import type { ToolHandler } from "../../schemas/tool.js";
-import { DETAIL_PROPERTIES, SCOPE_PROPERTY } from "../judgment_add/tool.js";
+import {
+  DETAIL_PROPERTIES,
+  SCOPE_PROPERTY,
+  SKILL_NAME_PROPERTIES,
+} from "../judgment_add/tool.js";
 import { handleJudgmentUpdate } from "./handler.js";
+
+const REASON_IN_DETAIL = {
+  ...DETAIL_PROPERTIES.reason,
+  description: "Rejected here. Send the user's reason as the top-level reason.",
+};
 
 export const judgmentUpdateTool: ToolHandler = {
   definition: {
@@ -25,22 +34,29 @@ export const judgmentUpdateTool: ToolHandler = {
       properties: {
         judgment_id: {
           type: "integer",
+          minimum: 1,
           description: "Id of the judgment to update.",
         },
         title: {
           type: "string",
+          minLength: 1,
+          maxLength: 80,
           description: "New title, 1-80 characters.",
         },
         detail: {
           type: "object",
           description:
             "Fields of detail to change. Only the keys sent are replaced; they must belong to the judgment's involvement.",
-          properties: DETAIL_PROPERTIES,
+          properties: {
+            ...DETAIL_PROPERTIES,
+            reason: REASON_IN_DETAIL,
+            own_reason: REASON_IN_DETAIL,
+          },
         },
         evidence: {
           type: "array",
           maxItems: 3,
-          items: { type: "string" },
+          items: { type: "string", minLength: 1, maxLength: 200 },
           description:
             "Quotes of the user's own words that replace the current ones, each 1-200 characters. [] removes them.",
         },
@@ -48,33 +64,55 @@ export const judgmentUpdateTool: ToolHandler = {
           type: "object",
           description:
             "Skill names that replace the current ones, per kind. A kind you leave out is kept.",
-          properties: {
-            tech: { type: "array", items: { type: "string" } },
-            domain: { type: "array", items: { type: "string" } },
-          },
+          properties: SKILL_NAME_PROPERTIES,
         },
         workstream: {
           type: "object",
           description:
             "Where to move the judgment: {id} or {project_id, name, summary}.",
           properties: {
-            id: { type: "integer" },
-            project_id: { type: "integer" },
-            name: { type: "string" },
-            summary: { type: "string" },
+            id: {
+              type: "integer",
+              minimum: 0,
+              description:
+                "Id of any workstream of the user. When it is given, name and summary are not used. 0 is the same as leaving it out.",
+            },
+            project_id: {
+              type: "integer",
+              minimum: 0,
+              description:
+                "With name: the project to look in; left out or 0, the judgment's current project. With id: leave it out, or send the project of that workstream.",
+            },
+            name: {
+              type: "string",
+              maxLength: 80,
+              description:
+                "Name of the workstream, 1-80 characters. Required when id is not given.",
+            },
+            summary: {
+              type: "string",
+              maxLength: 200,
+              description:
+                "With name: one-sentence description used when the workstream is created, up to 200 characters.",
+            },
           },
         },
         outcome: {
           type: "string",
+          minLength: 1,
+          maxLength: 2000,
           description: "What came of it, 1-2000 characters.",
         },
         reason: {
           type: "string",
+          minLength: 1,
+          maxLength: 2000,
           description: "The user's own reason, 1-2000 characters.",
         },
         scope: SCOPE_PROPERTY,
         superseded_by_id: {
           type: ["integer", "null"],
+          minimum: 1,
           description:
             "Id of the judgment that replaced this one. null clears it.",
         },
