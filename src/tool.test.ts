@@ -5,6 +5,7 @@ import { normalStatus, type ServiceStatus } from "./service-status/parse.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApiClient } from "./services/api/index.js";
 import { getRegisteredTools, validateArgs } from "./tool.js";
+import { InvalidInputError, requireId } from "./handlers/common.js";
 import { startMockApi, type MockApi } from "./testing/mock-api.js";
 
 const tools = getRegisteredTools();
@@ -809,6 +810,21 @@ describe("validateArgs", () => {
     expect(
       validateArgs(def, { project_id: 1, source: {}, judgments: {} }),
     ).toBe("judgments must be of type array");
+  });
+});
+
+describe("requireId", () => {
+  it("returns a positive integer as a string", () => {
+    expect(requireId({ id: 42 }, "id")).toBe("42");
+    expect(requireId({ id: "7" }, "id")).toBe("7");
+  });
+
+  it("rejects values that are not a positive integer", () => {
+    for (const id of [0, -1, 1.5, "01", "1/2", "../x", "", undefined]) {
+      expect(() => requireId({ id }, "id"), String(id)).toThrow(
+        InvalidInputError,
+      );
+    }
   });
 });
 
