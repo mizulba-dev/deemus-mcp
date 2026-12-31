@@ -1,10 +1,34 @@
 # deemus-mcp
 
-MCP server for Deemus. It records the judgments you make when you work with AI: what you decided yourself, what you adopted from the AI, and what you delegated.
+Deemus is a remote MCP server and plugin that keeps the judgments you make with Claude Code, Codex and Antigravity. Ask your AI to "record to Deemus" to save your design decisions, the options you turned down and the reasons you gave, for your judgment portfolio and work principles.
 
-The server speaks Streamable HTTP (stateless, `POST /mcp`) and forwards the client's OAuth bearer token to the Deemus API. Authentication is handled by the MCP client's OAuth flow.
+## Live demo and links
+
+- [Sample public page](https://deemus.app/p/demo) (no sign-up needed)
+- [deemus.app](https://deemus.app): free for up to 2 projects, with every feature included
+
+## Quick install
+
+**Claude:** add [Deemus from the Claude plugin directory](https://claude.ai/customize/plugins/id/b24322f0-96fa-4551-8d3d-8fc0995b1657%40anthropic-plugin-directory?via=directory) (connector and plugin), then sign in to Deemus and approve access.
+
+**Claude Code without a Claude account** (for example, with an API key):
+
+```
+/plugin marketplace add mizulba-dev/deemus-mcp
+/plugin install deemus@deemus
+```
+
+**Other MCP clients:** connect to the remote server at `https://mcp.deemus.app/mcp` (OAuth).
+
+For Codex, Antigravity and more details, see the [plugin README](src/plugin/README.md).
+
+## Privacy boundary
+
+The plugin does not upload your source files or full conversation logs; your AI sends what it writes into each Deemus tool call, such as a judgment's situation, options, decision and reasons, up to three short quotes of your own words, and project and workstream names. Everything is private by default, and your public page holds only what you chose, as it was when you pressed "Publish" or "Update public page". See [data and privacy](src/plugin/README.md#data-and-privacy) and the [Privacy Policy](https://deemus.app/privacy).
 
 ## Tools
+
+The server speaks Streamable HTTP (stateless, `POST /mcp`) and forwards the client's OAuth bearer token to the Deemus API. Authentication is handled by the MCP client's OAuth flow.
 
 | Tool                       | Purpose                                                                                                                                     |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
