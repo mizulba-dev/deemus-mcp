@@ -25,7 +25,11 @@ USER node
 
 EXPOSE 3000
 
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
+ARG GIT_SHA
+ENV APP_VERSION=${GIT_SHA}
+LABEL org.opencontainers.image.source="https://github.com/mizulba-dev/deemus-mcp"
+
+HEALTHCHECK --interval=5s --timeout=3s --start-period=30s --retries=3 \
   CMD wget -qO- "http://127.0.0.1:${PORT:-3000}/healthz" || exit 1
 
 ENTRYPOINT ["/sbin/tini", "--"]

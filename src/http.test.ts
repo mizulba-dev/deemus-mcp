@@ -79,6 +79,7 @@ describe("HTTP MCP server", () => {
   });
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
     if (originalPublicOrigin === undefined) {
       delete process.env.MCP_PUBLIC_ORIGIN;
     } else {
@@ -89,13 +90,18 @@ describe("HTTP MCP server", () => {
     await api.close();
   });
 
-  it("serves the health check", async () => {
+  it.each([
+    ["abc123", "abc123"],
+    ["", "dev"],
+  ])("serves the health check with APP_VERSION=%s", async (value, version) => {
+    vi.stubEnv("APP_VERSION", value);
     const response = await fetch(`${base}/healthz`);
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       ok: true,
       maintenance: false,
+      version,
     });
   });
 
@@ -1004,6 +1010,7 @@ describe("maintenance over HTTP", () => {
     if (server?.listening)
       await new Promise<void>((resolve) => server.close(() => resolve()));
     vi.useRealTimers();
+    vi.unstubAllEnvs();
     await origin.close();
     await api.close();
   });
@@ -1041,9 +1048,14 @@ describe("maintenance over HTTP", () => {
     expect(
       (await fetch(`${base}/.well-known/oauth-protected-resource`)).status,
     ).toBe(200);
+    vi.stubEnv("APP_VERSION", "abc123");
     const health = await fetch(`${base}/healthz`);
     expect(health.status).toBe(200);
-    expect(await health.json()).toEqual({ ok: true, maintenance: true });
+    expect(await health.json()).toEqual({
+      ok: true,
+      maintenance: true,
+      version: "abc123",
+    });
     expect(api.requests).toHaveLength(0);
   });
 

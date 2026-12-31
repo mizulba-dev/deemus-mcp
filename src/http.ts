@@ -83,6 +83,7 @@ export async function startHttpMcpServer(
       sendJson(res, 200, {
         ok: true,
         maintenance: source.snapshot().maintenance.stopped,
+        version: process.env.APP_VERSION || "dev",
       });
       return;
     }
